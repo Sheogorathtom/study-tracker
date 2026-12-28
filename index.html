@@ -335,9 +335,7 @@
   .google-btn:hover { background:#f4f4f6; }
   .google-btn:disabled { opacity:.6; cursor:default; }
   .google-btn:focus-visible, .account-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  .topbar { row-gap:18px; }
   .account-bar { display:flex; align-items:center; gap:10px; margin-left:auto; }
-  .toolbar { flex-basis:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .account-btn { display:flex; align-items:center; gap:8px; max-width:220px; background:var(--surface-1); border:1px solid var(--border); color:var(--text-primary); border-radius:999px; padding:4px 12px 4px 4px; font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif; cursor:pointer; }
   .account-btn:hover { border-color:var(--text-secondary); }
   .account-btn > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -351,6 +349,120 @@
   .sync.warn { color:var(--warning); }
   :root[data-theme="light"] .sync.warn { color:#8a6212; }
   .notice { background:var(--surface-1); border:1px solid var(--warning); border-radius:12px; padding:12px 16px; font-size:13px; line-height:1.5; margin-bottom:20px; }
+
+  /* ---------- page layout ---------- */
+  :root { --heat-1:#4a4380; --heat-2:#7a6fc9; --heat-3:#b9aeff; }
+  :root[data-theme="light"] { --heat-1:#d3c6f1; --heat-2:#a891e0; --heat-3:#7656c2; }
+  body { padding:24px 24px 40px; }
+  h1 { margin:0; font-size:22px; letter-spacing:-.5px; }
+  .topbar { margin-bottom:20px; }
+  .card { margin-bottom:0; border-radius:18px; }
+  .card-head { margin-bottom:18px; gap:10px; }
+  .card-head h2, .streak-heading h2 { font-size:15px; margin:0; }
+  .row { display:grid; gap:16px; margin-bottom:16px; }
+  .row > * { min-width:0; }
+  .row-today { grid-template-columns:2fr 1fr; }
+  .row-week { grid-template-columns:3fr 2fr; }
+  .row-progress { grid-template-columns:3fr 2fr; }
+  .chart-card { display:flex; flex-direction:column; }
+  .chart-card .chart-scroll { flex:1; min-height:300px; max-height:460px; }
+  .chart-card #chartSvg { position:absolute; inset:0; height:100%; }
+  .section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:36px 0 14px; }
+  .section-head h2 { font-size:19px; margin:0; letter-spacing:-.3px; }
+
+  .btn-ghost { min-height:36px; padding:7px 14px; font:500 13px system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .btn-ghost:disabled { opacity:.5; }
+  button:focus-visible { outline:2px solid var(--accent-strong); outline-offset:2px; }
+  :root[data-theme="light"] button:focus-visible { outline-color:#71539b; }
+  .table-toggle { margin-top:0; text-decoration:none; }
+  .table-toggle:hover { text-decoration:underline; }
+
+  .timer-card { display:flex; flex-direction:column; align-items:center; text-align:center; padding:26px 24px 20px; }
+  .timer-fields { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; text-align:left; }
+  .timer-fields .field { width:160px; }
+  .timer-display { font-size:72px; line-height:1.1; letter-spacing:-2px; margin-top:22px; }
+  .timer-subject-tag { min-height:18px; }
+  .timer-actions { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .timer-actions .btn { min-width:150px; min-height:46px; font-size:15px; }
+  .timer-actions .btn-ghost { min-height:46px; }
+  .status { min-height:18px; margin-top:8px; }
+
+  .streak-panel { background:var(--surface-1); border-radius:18px; padding:24px; display:flex; flex-direction:column; justify-content:space-between; gap:16px; }
+  .streak-heading { margin:0; }
+  .fire-badge { width:52px; height:52px; border-radius:14px; }
+  .fire-icon { width:30px; height:36px; }
+  .streak-panel .tile-value { font-size:32px; }
+  .streak-today { display:flex; justify-content:space-between; font-size:13px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
+  .streak-progress { margin:8px 0; }
+  .streak-panel p { margin:0; }
+
+  .stat-row { gap:16px; margin-bottom:16px; }
+  .stat-row > div { background:var(--surface-1); border:1px solid var(--border); border-radius:18px; padding:18px 20px; }
+  .tile-label { font-size:13px; letter-spacing:0; text-transform:none; }
+  .field label { font-size:12px; letter-spacing:0; text-transform:none; }
+
+  .subject-list { gap:18px; }
+  .subject-row { display:grid; grid-template-columns:10px minmax(0,1fr) auto 62px auto; gap:8px 10px; align-items:center; }
+  .subject-row .subject-name { width:auto; }
+  .subject-row .subject-stat { width:auto; }
+  .subject-row .subject-goal-edit { width:62px; padding:6px 8px; }
+  .subject-row .progress-track { grid-row:2; grid-column:1 / -1; }
+  .add-subject { display:flex; align-items:flex-end; gap:10px; margin-top:20px; padding-top:18px; border-top:1px solid var(--border); }
+  .add-subject .field:first-child { flex:1; min-width:0; }
+
+  .history-list { max-height:360px; scrollbar-width:thin; scrollbar-color:var(--baseline) transparent; }
+  .history-row { padding:11px 4px; }
+  .donut-layout { flex-wrap:nowrap; gap:20px; }
+  #donut { width:128px; height:128px; }
+  #donut svg { display:block; width:100%; height:100%; }
+  #donutLegend { min-width:0; }
+  #donutLegend .empty-state { margin:0; }
+  .distribution-row { margin:8px 0; }
+  .distribution-row span:first-child { display:flex; align-items:center; gap:8px; min-width:0; overflow-wrap:anywhere; }
+  .distribution-row span:last-child { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .distribution-row .dot { flex-shrink:0; }
+  .heatmap-legend { margin-top:16px; }
+
+  .dialog-title { margin:0 0 16px; font-size:18px; }
+  .dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
+  .dialog-fields { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .dialog-fields .field { min-width:0; }
+  .dialog-fields .wide { grid-column:1 / -1; }
+  .setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; border-top:1px solid var(--border); font-size:14px; }
+  .setting-row p { margin:4px 0 0; font-size:12px; line-height:1.5; color:var(--text-secondary); }
+  .setting-row strong { font-weight:600; }
+  .setting-row select, .setting-row .btn-ghost { flex-shrink:0; }
+
+  @media (max-width:900px) {
+    .row-today, .row-week, .row-progress { grid-template-columns:minmax(0,1fr); }
+  }
+  @media (max-width:720px) {
+    body { padding:16px 12px 32px; }
+    h1 { font-size:20px; }
+    .card, .streak-panel { padding:18px; }
+    .timer-fields { width:100%; }
+    .timer-fields .field { flex:1 1 130px; width:auto; }
+    .timer-display { font-size:60px; }
+    .timer-actions { width:100%; }
+    .timer-actions .btn, .timer-actions .btn-ghost { flex:1 1 140px; }
+    .stat-row { gap:10px; }
+    .stat-row > div { padding:14px 16px; }
+    .tile-value { font-size:22px; }
+    .section-head { margin-top:28px; }
+    .heatmap-scroll { overflow-x:auto; }
+    #heatmapSvg { width:720px; }
+    select, input[type="date"], input[type="number"], input[type="text"], textarea { font-size:16px; }
+    .account-bar { flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+    .history-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:2px 8px; }
+    .history-subject { grid-row:1; grid-column:1; }
+    .history-date { grid-row:2; grid-column:1; width:auto; }
+    .history-src { display:none; }
+    .history-dur { grid-row:1 / 3; grid-column:2; width:auto; }
+    .history-row .icon-btn { grid-row:1 / 3; grid-column:3; }
+    .account-bar .sync { order:9; flex-basis:100%; text-align:right; }
+    .subject-row { grid-template-columns:10px minmax(0,1fr) 62px auto; }
+    .subject-row .subject-stat { grid-row:3; grid-column:1 / -1; text-align:left; }
+  }
 </style>
 <!-- Raise the number after ?v= here and in import("./cloud.js?v=…") whenever these files change, so browsers never mix old and new files. -->
 <script src="firebase-config.js?v=4"></script>
@@ -371,31 +483,15 @@
 <div class="wrap" id="appRoot" hidden>
   <div class="notice" id="localNotice" hidden>Accounts are not set up yet: data is saved only in this browser. See README.md in the repository.</div>
 
-  <div class="topbar">
-    <div>
-      <h1>Study Tracker</h1>
-      <div class="subtitle" id="subtitle">Track what you study, hit your weekly goals.</div>
-    </div>
+  <header class="topbar">
+    <h1>Study Tracker</h1>
     <div class="account-bar">
       <span class="sync" id="syncStatus" role="status" hidden></span>
       <button class="btn-ghost" id="requestsBtn" hidden>Requests</button>
+      <button class="btn-ghost" id="settingsBtn">Settings</button>
       <button class="account-btn" id="accountBtn" title="Your profile" hidden><span class="avatar" id="accountAvatar"></span><span id="accountName"></span></button>
     </div>
-    <div class="toolbar">
-      <div class="weeknav">
-        <button id="prevWeek" title="Previous week">‹</button>
-        <span class="label" id="weekLabel">–</span>
-        <button id="nextWeek" title="Next week">›</button>
-        <button class="today-btn" id="thisWeekBtn">This week</button>
-      </div>
-      <div class="backup">
-        <button class="btn-ghost" id="themeBtn">Light mode</button>
-        <button class="btn-ghost" id="exportBtn">Export backup</button>
-        <button class="btn-ghost" id="importBtn">Import backup</button>
-        <input type="file" id="importFile" accept="application/json" style="display:none">
-      </div>
-    </div>
-  </div>
+  </header>
 
   <dialog id="requestsDialog" aria-labelledby="requestsTitle">
     <h2 id="requestsTitle" style="margin:0; font-size:18px">Access requests</h2>
@@ -412,155 +508,132 @@
     <div class="form-row" style="margin-top:20px; justify-content:space-between"><button class="btn-ghost" id="signOutBtn">Sign out</button><button class="btn btn-accent" id="profileCloseBtn">Close</button></div>
   </dialog>
 
-  <!-- Dashboard summary -->
-  <div class="card">
-    <div class="card-head">
-      <h2>Dashboard summary</h2>
-      <div class="meta" id="summaryRange">–</div>
-    </div>
-    <div class="summary-grid">
-      <div>
-        <div class="tile-label">Total hours</div>
-        <div class="tile-value" id="statTotal">0:00:00</div>
-      </div>
-      <div>
-        <div class="tile-label">Weekly goal</div>
-        <div class="tile-value" id="statGoalPct">–</div>
-        <div class="tile-sub" id="statGoalSub"></div>
-      </div>
-      <div>
-        <div class="tile-label">Average daily hours</div>
-        <div class="tile-value" id="statAvg">0:00:00</div>
-      </div>
-      <div>
-        <div class="tile-label">Days studied</div>
-        <div class="tile-value" id="statDays">0 / 7</div>
-      </div>
-    </div>
-  </div>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle" class="dialog-title">Settings</h2>
+    <div class="setting-row"><div><strong>Theme</strong></div><button class="btn-ghost" id="themeBtn">Light mode</button></div>
+    <div class="setting-row"><div><label for="shortFilter"><strong>Ignore short sessions</strong></label><p id="filterStatus">Hidden sessions aren't deleted. They come back when this is off.</p></div><select id="shortFilter"><option value="0">Off</option><option value="120">Under 2 min</option><option value="180">Under 3 min</option></select></div>
+    <div class="setting-row"><div><strong>Backup</strong><p>Save a copy to a file, or replace your data from one.</p></div><div class="backup"><button class="btn-ghost" id="exportBtn">Export</button><button class="btn-ghost" id="importBtn">Import</button></div><input type="file" id="importFile" accept="application/json" style="display:none"></div>
+    <div class="dialog-actions"><button class="btn btn-accent" data-close>Done</button></div>
+  </dialog>
 
-  <div class="card">
-    <div class="card-head"><h2>Analytics &amp; insights</h2><select id="distributionPeriod" aria-label="Distribution period"><option value="month">This month</option><option value="all">All time</option></select></div>
-    <div class="insight-grid"><div class="streak-panel streak-idle" id="streakPanel">
-      <div class="streak-heading"><div class="fire-badge" aria-hidden="true"><svg class="fire-icon" viewBox="0 0 48 60"><path fill="#e88f50" d="M27 2C31 17 43 21 43 37c0 13-8 21-19 21S5 50 5 38c0-10 6-18 13-25-1 10 3 14 6 15C29 21 29 12 27 2Z"/><path class="fire-inner" fill="#f8cf80" d="M24 29c1 9 10 12 10 19 0 6-4 10-10 10s-10-4-10-10c0-7 5-11 10-19Z"/></svg></div><div><div class="tile-label">Daily study streak</div><div id="streakCaption">Start your next chapter.</div></div></div>
-      <div class="tile-value" id="streakValue">0 / 0 days</div><div class="tile-sub">Current / personal best</div>
-      <div class="streak-progress" role="progressbar" aria-label="Today's study goal" aria-valuemin="0" aria-valuemax="30" id="streakProgress"><div id="streakProgressFill" style="width:0%"></div></div>
-      <p class="tile-sub">Today's progress: <span id="todayProgress">0 / 30 min</span><br>30 minutes of study keeps the flame going.</p></div>
-    <div class="donut-layout"><div id="donut" role="img" aria-label="Subject time distribution"></div><div id="donutLegend"></div></div></div>
-  </div>
-  <div class="card"><div class="card-head"><h2>Session filter</h2></div><label for="shortFilter">Ignore sessions shorter than </label><select id="shortFilter"><option value="0">Off</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select><p class="tile-sub" id="filterStatus">Ignored sessions stay in your backup and reappear when the filter is off.</p></div>
-  <!-- Yearly heatmap -->
-  <div class="card">
-    <div class="card-head">
-      <div class="weeknav">
-        <button id="prevYear" title="Previous year">‹</button>
-        <span class="label" id="heatmapYearLabel">–</span>
-        <button id="nextYear" title="Next year">›</button>
-        <button class="today-btn" id="thisYearBtn">This year</button>
-      </div>
-      <div class="meta" id="heatmapTotal">–</div>
+  <dialog id="manualDialog" aria-labelledby="manualTitle">
+    <h2 id="manualTitle" class="dialog-title">Add time</h2>
+    <div class="dialog-fields">
+      <div class="field"><label for="manualSubject">Subject</label><select id="manualSubject"></select></div>
+      <div class="field"><label for="manualDate">Date</label><input type="date" id="manualDate"></div>
+      <div class="field"><label for="manualHours">Hours</label><input type="number" id="manualHours" min="0" max="23" value="0"></div>
+      <div class="field"><label for="manualMinutes">Minutes</label><input type="number" id="manualMinutes" min="0" max="59" value="0"></div>
+      <div class="field wide"><label for="manualNote">What did you accomplish? (optional)</label><input type="text" id="manualNote" placeholder="e.g. UE5 PCG Graph setup"></div>
     </div>
-    <div class="heatmap-scroll">
-      <svg id="heatmapSvg" viewBox="0 0 800 120"></svg>
-      <div class="tooltip" id="heatmapTooltip"></div>
-    </div>
-    <div class="heatmap-legend">
-      <span>Hours studied</span>
-      <div class="legend-group"><span class="legend-swatch" style="background:var(--heat-empty);"></span>0h</div>
-      <div class="legend-group"><span class="legend-swatch" style="background:var(--critical);"></span>&lt;2h</div>
-      <div class="legend-group"><span class="legend-swatch" style="background:var(--warning);"></span>2–6h</div>
-      <div class="legend-group"><span class="legend-swatch" style="background:var(--good);"></span>6h+</div>
-    </div>
-  </div>
+    <div class="dialog-actions"><button class="btn-ghost" data-close>Cancel</button><button class="btn btn-accent" id="addManualBtn">Add entry</button></div>
+  </dialog>
 
-  <!-- Timer -->
-  <div class="card">
-    <div class="card-head"><h2>Live timer</h2></div>
-    <div class="timer-row">
-      <div class="field"><label for="timerMode">Mode</label><select id="timerMode"><option value="stopwatch">Stopwatch</option><option value="pomodoro">Pomodoro</option></select></div>
-      <div class="field"><label for="pomodoroPreset">Focus / break</label><select id="pomodoroPreset"><option value="25">25 / 5 minutes</option><option value="50">50 / 10 minutes</option></select></div>
-      <div class="field">
-        <label>Subject</label>
-        <select id="timerSubject"></select>
+  <dialog id="noteDialog"><h2 class="dialog-title">Session complete</h2><p id="completedDuration"></p><div class="field"><label for="sessionNote">What did you accomplish?</label><textarea id="sessionNote" rows="4" placeholder="e.g. IELTS Writing Task 2 practice"></textarea></div><div class="dialog-actions"><button class="btn btn-accent" id="saveSessionBtn">Save session</button></div></dialog>
+
+  <!-- Today: the main action and today's progress -->
+  <div class="row row-today">
+    <section class="card timer-card" aria-label="Timer">
+      <div class="timer-fields">
+        <div class="field"><label for="timerSubject">Subject</label><select id="timerSubject"></select></div>
+        <div class="field"><label for="timerMode">Mode</label><select id="timerMode"><option value="stopwatch">Stopwatch</option><option value="pomodoro">Pomodoro</option></select></div>
+        <div class="field"><label for="pomodoroPreset">Focus / break</label><select id="pomodoroPreset"><option value="25">25 / 5 min</option><option value="50">50 / 10 min</option></select></div>
       </div>
       <div class="timer-display" id="timerDisplay">0:00:00</div>
-      <button class="btn btn-start" id="timerToggleBtn">Start</button>
       <span class="timer-subject-tag" id="timerTag"></span>
-    </div>
+      <div class="timer-actions">
+        <button class="btn btn-start" id="timerToggleBtn">Start</button>
+        <button class="btn-ghost" id="manualOpenBtn">Add time manually</button>
+      </div>
+      <div class="status" id="timerStatus" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card streak-panel streak-idle" id="streakPanel">
+      <div class="streak-heading"><div class="fire-badge" aria-hidden="true"><svg class="fire-icon" viewBox="0 0 48 60"><path fill="#e88f50" d="M27 2C31 17 43 21 43 37c0 13-8 21-19 21S5 50 5 38c0-10 6-18 13-25-1 10 3 14 6 15C29 21 29 12 27 2Z"/><path class="fire-inner" fill="#f8cf80" d="M24 29c1 9 10 12 10 19 0 6-4 10-10 10s-10-4-10-10c0-7 5-11 10-19Z"/></svg></div><div><h2>Daily streak</h2><div id="streakCaption">Start your next chapter.</div></div></div>
+      <div><div class="tile-value" id="streakValue">0 / 0 days</div><div class="tile-sub">Current / personal best</div></div>
+      <div>
+        <div class="streak-today"><span>Today</span><span id="todayProgress">0 / 30 min</span></div>
+        <div class="streak-progress" role="progressbar" aria-label="Today's study goal" aria-valuemin="0" aria-valuemax="30" id="streakProgress"><div id="streakProgressFill" style="width:0%"></div></div>
+        <p class="tile-sub">Study 30 minutes a day to keep the flame going.</p>
+      </div>
+    </section>
   </div>
 
-  <dialog id="noteDialog"><h2>Session complete</h2><p id="completedDuration"></p><label for="sessionNote">What did you accomplish?</label><textarea id="sessionNote" rows="4" placeholder="e.g. IELTS Writing Task 2 practice"></textarea><div class="form-row" style="margin-top:14px"><button class="btn btn-accent" id="saveSessionBtn">Save session</button></div></dialog>
-  <div class="status" id="timerStatus" role="status" aria-live="polite"></div>
-  <!-- Manual entry -->
-  <div class="card">
-    <div class="card-head"><h2>Add time manually</h2></div>
-    <div class="form-row">
-      <div class="field" style="min-width:160px;">
-        <label>Subject</label>
-        <select id="manualSubject"></select>
-      </div>
-      <div class="field">
-        <label>Date</label>
-        <input type="date" id="manualDate">
-      </div>
-      <div class="field small">
-        <label>Hours</label>
-        <input type="number" id="manualHours" min="0" max="23" value="0">
-      </div>
-      <div class="field small">
-        <label>Minutes</label>
-        <input type="number" id="manualMinutes" min="0" max="59" value="0">
-      </div>
-      <div class="field" style="flex:1;min-width:180px"><label for="manualNote">What did you accomplish?</label><input type="text" id="manualNote" placeholder="e.g. UE5 PCG Graph setup"></div>
-      <button class="btn btn-accent" id="addManualBtn">Add entry</button>
+  <!-- One week: everything here follows the week switcher -->
+  <div class="section-head">
+    <h2>Week</h2>
+    <div class="weeknav">
+      <button id="prevWeek" title="Previous week" aria-label="Previous week">‹</button>
+      <span class="label" id="weekLabel">–</span>
+      <button id="nextWeek" title="Next week" aria-label="Next week">›</button>
+      <button class="today-btn" id="thisWeekBtn">This week</button>
     </div>
   </div>
-
-  <!-- Subjects & goals -->
-  <div class="card">
-    <div class="card-head">
-      <h2>Subjects &amp; weekly goals</h2>
-      <div class="meta">this week's progress</div>
-    </div>
-    <div class="subject-list" id="subjectList"></div>
-    <div class="form-row" style="margin-top:16px; border-top:1px solid var(--border); padding-top:16px;">
-      <div class="field" style="min-width:180px;">
-        <label>New subject name</label>
-        <input type="text" id="newSubjectName" placeholder="e.g. Spanish, Calculus...">
-      </div>
-      <div class="field small">
-        <label>Weekly goal (h)</label>
-        <input type="number" id="newSubjectGoal" min="0" step="0.5" value="5">
-      </div>
-      <button class="btn btn-accent" id="addSubjectBtn">Add subject</button>
-    </div>
+  <div class="summary-grid stat-row">
+    <div><div class="tile-label">Total</div><div class="tile-value" id="statTotal">0:00:00</div></div>
+    <div><div class="tile-label">Weekly goal</div><div class="tile-value" id="statGoalPct">–</div><div class="tile-sub" id="statGoalSub"></div></div>
+    <div><div class="tile-label">Daily average</div><div class="tile-value" id="statAvg">0:00:00</div></div>
+    <div><div class="tile-label">Days studied</div><div class="tile-value" id="statDays">0 / 7</div></div>
   </div>
 
-  <!-- Chart -->
-  <div class="card">
-    <div class="card-head">
-      <h2>Studied Hours per Weekday</h2>
-      <div class="meta" id="chartRange">–</div>
-    </div>
-    <div class="legend" id="legend"></div>
-    <div class="chart-scroll">
-      <svg id="chartSvg" viewBox="0 0 1000 340"></svg>
-      <div class="tooltip" id="tooltip"></div>
-    </div>
-    <button class="table-toggle" id="tableToggleBtn">View as table</button>
-    <div id="tableView" style="display:none;"></div>
+  <div class="row row-week">
+    <section class="card chart-card">
+      <div class="card-head"><h2>Hours per day</h2><button class="table-toggle" id="tableToggleBtn">View as table</button></div>
+      <div class="legend" id="legend"></div>
+      <div class="chart-scroll">
+        <svg id="chartSvg" viewBox="0 0 640 300"></svg>
+        <div class="tooltip" id="tooltip"></div>
+      </div>
+      <div id="tableView" style="display:none;"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Subjects &amp; goals</h2><div class="meta">hours per week</div></div>
+      <div class="subject-list" id="subjectList"></div>
+      <div class="add-subject">
+        <div class="field"><label for="newSubjectName">New subject</label><input type="text" id="newSubjectName" placeholder="e.g. Spanish"></div>
+        <div class="field small"><label for="newSubjectGoal">Goal (h)</label><input type="number" id="newSubjectGoal" min="0" step="0.5" value="5"></div>
+        <button class="btn-ghost" id="addSubjectBtn">Add</button>
+      </div>
+    </section>
   </div>
 
-  <!-- History -->
-  <div class="card">
-    <div class="card-head">
-      <h2>This week's sessions</h2>
-      <div class="meta" id="historyCount">0 entries</div>
-    </div>
+  <section class="card">
+    <div class="card-head"><h2>Sessions</h2><div class="meta" id="historyCount">0 entries</div></div>
     <div class="history-list" id="historyList"></div>
+  </section>
+
+  <!-- Long-term progress -->
+  <div class="section-head"><h2>Progress</h2></div>
+  <div class="row row-progress">
+    <section class="card">
+      <div class="card-head">
+        <div class="weeknav">
+          <button id="prevYear" title="Previous year" aria-label="Previous year">‹</button>
+          <span class="label" id="heatmapYearLabel">–</span>
+          <button id="nextYear" title="Next year" aria-label="Next year">›</button>
+          <button class="today-btn" id="thisYearBtn">This year</button>
+        </div>
+        <div class="meta" id="heatmapTotal">–</div>
+      </div>
+      <div class="heatmap-scroll" id="heatmapScroll">
+        <svg id="heatmapSvg" viewBox="0 0 800 120"></svg>
+        <div class="tooltip" id="heatmapTooltip"></div>
+      </div>
+      <div class="heatmap-legend">
+        <div class="legend-group"><span class="legend-swatch" style="background:var(--heat-empty);"></span>0h</div>
+        <div class="legend-group"><span class="legend-swatch" style="background:var(--heat-1);"></span>&lt;2h</div>
+        <div class="legend-group"><span class="legend-swatch" style="background:var(--heat-2);"></span>2–6h</div>
+        <div class="legend-group"><span class="legend-swatch" style="background:var(--heat-3);"></span>6h+</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Time by subject</h2><select id="distributionPeriod" aria-label="Period"><option value="month">This month</option><option value="all">All time</option></select></div>
+      <div class="donut-layout"><div id="donut" role="img" aria-label="Subject time distribution"></div><div id="donutLegend"></div></div>
+    </section>
   </div>
 
-  <footer class="note" id="footerNote">Data is stored locally in this browser only (nothing is uploaded). Use "Export backup" to save a copy.</footer>
+  <footer class="note" id="footerNote">Data is stored locally in this browser only (nothing is uploaded). To save a copy, open Settings and press Export.</footer>
 </div>
 
 <script>
@@ -731,9 +804,9 @@
 
   function heatColor(hours) {
     if (hours <= 0) return "var(--heat-empty)";
-    if (hours < 2) return "var(--critical)";
-    if (hours < 6) return "var(--warning)";
-    return "var(--good)";
+    if (hours < 2) return "var(--heat-1)";
+    if (hours < 6) return "var(--heat-2)";
+    return "var(--heat-3)";
   }
 
   function svgEl(tag, attrs) {
@@ -944,8 +1017,6 @@
     var weekStart = currentWeekStart();
     var weekEnd = addDays(weekStart, 6);
     document.getElementById("weekLabel").textContent = fmtDM(weekStart) + " – " + fmtShort(weekEnd) + " · W" + isoWeekNumber(weekStart);
-    document.getElementById("summaryRange").textContent = fmtShort(weekStart) + " - " + fmtShort(weekEnd);
-    document.getElementById("chartRange").textContent = fmtShort(weekStart) + " - " + fmtShort(weekEnd);
 
     var sessions = sessionsInWeek(weekStart);
     var totalSecs = sessions.reduce(function (a, s) { return a + s.durationSec; }, 0);
@@ -1030,8 +1101,9 @@
     var weekStart = currentWeekStart();
     var svg = document.getElementById("chartSvg");
     svg.innerHTML = "";
-    var W = 1000, H = 340;
-    var padL = 12, padR = 64, padT = 16, padB = 34;
+    // Drawn at its real size, so the text stays readable on any screen.
+    var W = Math.max(280, svg.parentNode.clientWidth || 640), H = Math.max(300, svg.parentNode.clientHeight);
+    var padL = 4, padR = 48, padT = 16, padB = 34;
     var plotW = W - padL - padR, plotH = H - padT - padB;
 
     var visibleSubjects = data.subjects.filter(function (s) { return !hiddenSubjects.has(s.id); });
@@ -1071,7 +1143,7 @@
     });
 
     var bandW = plotW / 7;
-    var barW = Math.min(64, bandW * 0.5);
+    var barW = Math.min(56, bandW * 0.55);
 
     dayTotals.forEach(function (day, i) {
       var cx = padL + bandW * i + bandW / 2;
@@ -1107,7 +1179,7 @@
 
       if (day.total > 0) {
         var vlabel = svgEl("text", { x: cx, y: yFor(day.total / 3600) - 8, class: "value-label", "text-anchor": "middle" });
-        vlabel.textContent = formatHMS(day.total); // full H:MM:SS like reference image
+        vlabel.textContent = bandW < 56 ? formatHMS(day.total).slice(0, -3) : formatHMS(day.total);
         svg.appendChild(vlabel);
       }
 
@@ -1246,9 +1318,9 @@
     document.getElementById("todayProgress").textContent=Math.floor((totals[today]||0)/60)+" / 30 min";
     var month=today.slice(0,7), all=document.getElementById("distributionPeriod").value==="all", by={};
     effectiveSessions().forEach(function(s){if(all || s.date.slice(0,7)===month) by[s.subjectId]=(by[s.subjectId]||0)+s.durationSec;});
-    var entries=Object.keys(by).map(function(id){var sub=data.subjects.find(function(x){return x.id===id;});return {name:sub?sub.name:"Deleted subject", seconds:by[id], color:subjectColor(id)};});
+    var entries=Object.keys(by).map(function(id){var sub=data.subjects.find(function(x){return x.id===id;});return {name:sub?sub.name:"Deleted subject", seconds:by[id], color:subjectColor(id)};}).sort(function(a,b){return b.seconds-a.seconds;});
     var total=entries.reduce(function(a,x){return a+x.seconds;},0), angle=0, stops=[];
-    document.getElementById("donutLegend").innerHTML=entries.map(function(x){var begin=angle;angle+=x.seconds/total*360;stops.push(x.color+" "+begin+"deg "+angle+"deg");return '<div class="distribution-row"><span>'+escapeHTML(x.name)+'</span><span>'+ (x.seconds/total*100).toFixed(1)+'% · '+formatHM(x.seconds)+'</span></div>';}).join("") || '<p class="empty-state">No study time in this period.</p>';
+    document.getElementById("donutLegend").innerHTML=entries.map(function(x){var begin=angle;angle+=x.seconds/total*360;stops.push(x.color+" "+begin+"deg "+angle+"deg");return '<div class="distribution-row"><span><i class="dot" style="background:'+x.color+'"></i>'+escapeHTML(x.name)+'</span><span>'+ (x.seconds/total*100).toFixed(1)+'% · '+formatHM(x.seconds)+'</span></div>';}).join("") || '<p class="empty-state">No study time in this period.</p>';
     var donut=document.getElementById("donut"); donut.style.background="transparent";
     var ring=svgEl("svg",{viewBox:"0 0 180 180",width:180,height:180,"aria-hidden":"true"});
     ring.appendChild(svgEl("circle",{cx:90,cy:90,r:70,fill:"none",stroke:"var(--gridline)","stroke-width":26}));
@@ -1260,7 +1332,7 @@
   function renderTimer() {
     var mode=document.getElementById("timerMode"), preset=document.getElementById("pomodoroPreset"), btn=document.getElementById("timerToggleBtn"), display=document.getElementById("timerDisplay");
     mode.disabled=preset.disabled=!!runningTimer || !!pendingSession;
-    preset.style.display=mode.value==="pomodoro"?"block":"none";
+    preset.closest(".field").hidden=mode.value!=="pomodoro";
     document.getElementById("timerSubject").disabled=!!runningTimer || !!pendingSession || !data.subjects.length;
     btn.disabled=!!pendingSession || (!runningTimer && !data.subjects.length);
     btn.textContent=runningTimer?"Stop":mode.value==="pomodoro"?(nextPhase==="break"?"Start break":"Start focus"):"Start";
@@ -1334,6 +1406,7 @@
     hoursInput.value = "0";
     minsInput.value = "0";
     document.getElementById("manualNote").value = "";
+    document.getElementById("manualDialog").close();
     renderAll();
   }
 
@@ -1400,16 +1473,27 @@
     if (e.target.files[0]) importBackup(e.target.files[0]);
     e.target.value = "";
   });
+  document.getElementById("settingsBtn").addEventListener("click", function () { document.getElementById("settingsDialog").showModal(); });
+  document.getElementById("manualOpenBtn").addEventListener("click", function () { document.getElementById("manualDialog").showModal(); });
+  document.querySelectorAll("[data-close]").forEach(function (btn) {
+    btn.addEventListener("click", function () { btn.closest("dialog").close(); });
+  });
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (!document.getElementById("appRoot").hidden) renderChart(); }, 150);
+  });
   document.getElementById("tableToggleBtn").addEventListener("click", function () {
-    var svg = document.getElementById("chartSvg");
+    var chart = document.querySelector(".chart-scroll");
     var legend = document.getElementById("legend");
     var box = document.getElementById("tableView");
     var btn = document.getElementById("tableToggleBtn");
     var showingTable = box.style.display !== "none";
     box.style.display = showingTable ? "none" : "block";
-    svg.style.display = showingTable ? "block" : "none";
+    chart.style.display = showingTable ? "block" : "none";
     legend.style.display = showingTable ? (data.subjects.length >= 2 ? "flex" : "none") : "none";
     btn.textContent = showingTable ? "View as table" : "View as chart";
+    if (showingTable) renderChart();
   });
 
   function applySettings() {
@@ -1440,6 +1524,9 @@
     el("gate").hidden = true;
     el("appRoot").hidden = false;
     renderAll();
+    // On narrow screens the year scrolls sideways: start at the current month.
+    var scroller = el("heatmapScroll");
+    scroller.scrollLeft = scroller.scrollWidth * (new Date().getMonth() + 1) / 12 - scroller.clientWidth;
     tickInterval = setInterval(tickTimer, 1000);
   }
 
