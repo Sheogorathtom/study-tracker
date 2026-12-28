@@ -324,7 +324,13 @@
   .gate .gate-error { color:var(--critical); font-size:13px; margin:16px 0 0; }
   :root[data-theme="light"] .gate .gate-error { color:#a9475a; }
   .gate p { overflow-wrap:anywhere; }
-  .gate-actions { display:flex; justify-content:center; gap:10px; }
+  .request-row { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--gridline); flex-wrap:wrap; }
+  .request-row:last-child { border-bottom:none; }
+  .request-who { flex:1; min-width:170px; font-size:13px; overflow-wrap:anywhere; }
+  .request-who strong { display:block; }
+  .request-group { font-size:12px; color:var(--text-muted); margin:18px 0 0; }
+  #requestsList { max-height:55vh; overflow-y:auto; }
+  .gate-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
   .google-btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#fff; color:#1f1f1f; border:1px solid #dadce0; border-radius:12px; padding:12px 18px; font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif; cursor:pointer; }
   .google-btn:hover { background:#f4f4f6; }
   .google-btn:disabled { opacity:.6; cursor:default; }
@@ -355,7 +361,7 @@
       Continue with Google
     </button>
     <p class="gate-error" id="gateError" role="alert" hidden></p>
-    <div class="gate-actions" id="deniedActions" hidden><button class="btn btn-accent" id="deniedSignOutBtn">Sign out</button><button class="btn-ghost" id="deniedRetryBtn">Try again</button></div>
+    <div class="gate-actions" id="deniedActions" hidden><button class="btn btn-accent" id="requestBtn" hidden>Request access</button><button class="btn-ghost" id="deniedSignOutBtn">Sign out</button><button class="btn-ghost" id="deniedRetryBtn">Try again</button></div>
   </div>
 </main>
 <div class="wrap" id="appRoot" hidden>
@@ -379,10 +385,17 @@
         <button class="btn-ghost" id="importBtn">Import backup</button>
         <input type="file" id="importFile" accept="application/json" style="display:none">
       </div>
+      <button class="btn-ghost" id="requestsBtn" hidden>Requests</button>
       <button class="account-btn" id="accountBtn" title="Your profile" hidden><span class="avatar" id="accountAvatar"></span><span id="accountName"></span></button>
       <span class="sync" id="syncStatus" role="status" hidden></span>
     </div>
   </div>
+
+  <dialog id="requestsDialog" aria-labelledby="requestsTitle">
+    <h2 id="requestsTitle" style="margin:0; font-size:18px">Access requests</h2>
+    <div id="requestsList"></div>
+    <div class="form-row" style="margin-top:20px; justify-content:flex-end"><button class="btn btn-accent" id="requestsCloseBtn">Close</button></div>
+  </dialog>
 
   <dialog id="profileDialog" aria-labelledby="profileName">
     <div class="profile-head"><span class="avatar large" id="profileAvatar"></span><div><h2 id="profileName"></h2><div class="sync" id="profileEmail"></div></div></div>
@@ -1436,14 +1449,20 @@
     el("gateError").textContent = error || "";
   }
 
-  // The rules in Firestore refused this account: it isn't on the list, or was removed from it.
+  // The rules in Firestore refused this account: no approved request, or access was removed.
   function showDenied(cloud, user) {
     clearInterval(tickInterval);
     document.querySelectorAll("dialog[open]").forEach(function (d) { d.close(); });
-    showGate("You're signed in as " + (user.email || "an account without an email") +
-      ", but this account isn't on the access list. Ask the site owner to add this email, then try again.", false);
-    el("gateTitle").textContent = "No access";
-    el("deniedActions").hidden = false;
+    var who = "You're signed in as " + (user.email || "an account without an email") + ". ";
+
+    function show(text, canRequest, error) {
+      showGate(who + text, false, error);
+      el("gateTitle").textContent = "No access";
+      el("deniedActions").hidden = false;
+      el("requestBtn").hidden = !canRequest;
+      el("requestBtn").disabled = false;
+    }
+
     el("deniedRetryBtn").onclick = function () { location.reload(); };
     el("deniedSignOutBtn").onclick = async function () {
       el("deniedSignOutBtn").disabled = true;
@@ -1451,6 +1470,94 @@
       await cloud.leave();
       location.reload();
     };
+    el("requestBtn").onclick = function () {
+      el("requestBtn").disabled = true;
+      cloud.requestAccess(user).catch(function (error) {
+        console.error(error);
+        show(askText, true, "The request couldn't be sent (" + (error.code || "error") + "). Try again.");
+      });
+    };
+
+    var askText = "This account doesn't have access yet. Send a request to the site owner.";
+    var wasWaiting = false;
+    show("This account doesn't have access to this site.", false);
+    cloud.watchMyRequest(user.uid, function (status) {
+      if (status === "approved") {
+        // Reload only when the approval arrives while waiting, so this can never loop.
+        if (wasWaiting) location.reload();
+        else show("Your access was approved. Press Try again.", false);
+        return;
+      }
+      wasWaiting = true;
+      if (status === "pending") show("Your request was sent. This page will open the site once the owner approves it.", false);
+      else if (status === "declined") show("The site owner declined access for this account.", false);
+      else show(askText, true);
+    }, function (error) {
+      if (signingOut) return;
+      console.error(error);
+      show("This account doesn't have access. Ask the site owner to add it, then try again.", false);
+    });
+  }
+
+  // Shown only to the owner: for everyone else the rules refuse to list requests.
+  function watchRequests(cloud) {
+    var groups = [["pending", "Waiting"], ["approved", "Have access"], ["declined", "Declined"]];
+
+    function button(text, className, uid, status, question) {
+      var b = document.createElement("button");
+      b.className = className;
+      b.textContent = text;
+      b.onclick = function () {
+        if (question && !confirm(question)) return;
+        b.disabled = true;
+        cloud.setRequestStatus(uid, status).catch(function (error) {
+          console.error(error);
+          b.disabled = false;
+          alert("Couldn't save the change (" + (error.code || "error") + "). Try again.");
+        });
+      };
+      return b;
+    }
+
+    function render(list) {
+      var waiting = list.filter(function (r) { return r.status === "pending"; }).length;
+      el("requestsBtn").hidden = false;
+      el("requestsBtn").textContent = waiting ? "Requests (" + waiting + ")" : "Requests";
+      var box = el("requestsList");
+      box.replaceChildren();
+      if (!list.length) {
+        var empty = document.createElement("p");
+        empty.className = "empty-state";
+        empty.textContent = "No requests yet. When someone asks for access, they will appear here.";
+        box.appendChild(empty);
+      }
+      groups.forEach(function (group) {
+        var items = list.filter(function (r) { return r.status === group[0]; });
+        if (!items.length) return;
+        var title = document.createElement("h3");
+        title.className = "request-group";
+        title.textContent = group[1] + " (" + items.length + ")";
+        box.appendChild(title);
+        items.forEach(function (r) {
+          var row = document.createElement("div");
+          row.className = "request-row";
+          var who = document.createElement("div");
+          who.className = "request-who";
+          var name = document.createElement("strong");
+          name.textContent = r.name || r.email;
+          who.append(name, r.email + " · " + fmtShort(new Date(r.createdAt)));
+          row.appendChild(who);
+          if (r.status !== "approved") row.appendChild(button("Allow", "btn btn-accent", r.uid, "approved"));
+          if (r.status === "pending") row.appendChild(button("Decline", "btn-ghost", r.uid, "declined"));
+          if (r.status === "approved") row.appendChild(button("Remove access", "btn-ghost", r.uid, "declined", "Remove access for " + r.email + "? Their data stays saved."));
+          box.appendChild(row);
+        });
+      });
+    }
+
+    el("requestsBtn").onclick = function () { el("requestsDialog").showModal(); };
+    el("requestsCloseBtn").onclick = function () { el("requestsDialog").close(); };
+    cloud.watchAllRequests(render, function () { el("requestsBtn").hidden = true; });
   }
 
   function setAvatar(box, user) {
@@ -1516,7 +1623,7 @@
       },
       onData: function (next) {
         if (denied) return;
-        if (!started) { started = true; startApp(next); return; }
+        if (!started) { started = true; startApp(next); watchRequests(cloud); return; }
         if (JSON.stringify(next) === JSON.stringify(normalize(data))) return;
         data = next;
         applySettings();

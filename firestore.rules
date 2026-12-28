@@ -1,23 +1,44 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Who may use the site. These are examples: put the real addresses only in the
-    // Firebase console (Firestore Database > Rules > Publish), because this
-    // repository is public. Write every address in lowercase.
-    function isAllowed() {
-      return request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [
-          'first.person@example.com',
-          'second.person@example.com'
-        ];
+    // The site owner, who approves access requests. This is an example: put the real
+    // address (in lowercase) only in the Firebase console (Firestore Database > Rules >
+    // Publish), because this repository is public.
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'owner@example.com';
+    }
+    function isApproved() {
+      return get(/databases/$(database)/documents/requests/$(request.auth.uid)).data.status == 'approved';
+    }
+    function canUse(uid) {
+      return request.auth != null && request.auth.uid == uid && (isOwner() || isApproved());
     }
 
-    // Each allowed person can read and write only their own data.
+    // Each person with access can read and write only their own data.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid && isAllowed();
+      allow read, write: if canUse(uid);
       match /months/{month} {
-        allow read, write: if request.auth != null && request.auth.uid == uid && isAllowed();
+        allow read, write: if canUse(uid);
       }
+    }
+
+    // Access requests. A person can send one pending request and see its status;
+    // only the owner can see all of them and change the status.
+    match /requests/{uid} {
+      allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['email', 'name', 'status', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['approved', 'declined'];
     }
     // Everything else is denied by default.
   }

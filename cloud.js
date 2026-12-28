@@ -3,6 +3,7 @@
 // Layout in Firestore:
 //   users/{uid}                  { subjects: [...], settings: {...} }
 //   users/{uid}/months/{YYYY-MM} { sessions: { <sessionId>: {...}, ... } }
+//   requests/{uid}               { email, name, status, createdAt }  (access requests)
 //
 // Sessions are grouped by month so loading a year costs ~12 reads, and each session
 // is its own map key so two devices adding sessions never overwrite each other.
@@ -14,6 +15,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   doc, collection, onSnapshot, writeBatch, deleteField,
+  setDoc, updateDoc, serverTimestamp,
   waitForPendingWrites, terminate, clearIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -49,6 +51,40 @@ export async function leave() {
     await terminate(db);
     await clearIndexedDbPersistence(db);
   } catch (e) { /* another tab still has it open */ }
+}
+
+// ---- access requests ----
+
+// Reports this person's own request: null, "pending", "approved" or "declined".
+export function watchMyRequest(uid, onStatus, onError) {
+  return onSnapshot(doc(db, "requests", uid), { includeMetadataChanges: true }, (snap) => {
+    if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return; // trust only the server
+    onStatus(snap.exists() ? snap.data().status : null);
+  }, onError);
+}
+
+export function requestAccess(user) {
+  return setDoc(doc(db, "requests", user.uid), {
+    email: user.email,
+    name: (user.displayName || "").slice(0, 100),
+    status: "pending",
+    createdAt: serverTimestamp()
+  });
+}
+
+// All requests. Only the owner may read them; for everyone else the rules refuse.
+export function watchAllRequests(onList, onRefused) {
+  return onSnapshot(collection(db, "requests"), { includeMetadataChanges: true }, (snap) => {
+    if (snap.metadata.fromCache) return;
+    onList(snap.docs.map((d) => {
+      const r = d.data({ serverTimestamps: "estimate" });
+      return { uid: d.id, email: r.email, name: r.name, status: r.status, createdAt: r.createdAt.toMillis() };
+    }).sort((a, b) => b.createdAt - a.createdAt));
+  }, onRefused);
+}
+
+export function setRequestStatus(uid, status) {
+  return updateDoc(doc(db, "requests", uid), { status });
 }
 
 // Opens the user's data. `normalize` returns data in a fixed shape and key order.
