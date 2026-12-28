@@ -12,8 +12,11 @@ service cloud.firestore {
     function isApproved() {
       return get(/databases/$(database)/documents/requests/$(request.auth.uid)).data.status == 'approved';
     }
+    function isMember() {
+      return request.auth != null && (isOwner() || isApproved());
+    }
     function canUse(uid) {
-      return request.auth != null && request.auth.uid == uid && (isOwner() || isApproved());
+      return isMember() && request.auth.uid == uid;
     }
 
     // Each person with access can read and write only their own data.
@@ -39,6 +42,61 @@ service cloud.firestore {
       allow update: if isOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['approved', 'declined'];
+    }
+
+    // Public cards of people who joined Community: name, photo and totals only.
+    // Everyone with access can read them; each person writes only their own.
+    function seconds(value, max) {
+      return value is number && value >= 0 && value <= max;
+    }
+    function validPeriod(p, key, max) {
+      return p is map && p.keys().hasOnly([key, 'sec']) && p[key] is string
+        && p[key].size() == 10 && seconds(p.sec, max);
+    }
+    function validCard(c) {
+      return c.keys().hasOnly(['name', 'photo', 'day', 'week', 'total', 'all', 'streak', 'studying'])
+        && c.name is string && c.name.size() > 0 && c.name.size() <= 40
+        && c.photo is string && c.photo.size() < 100000
+        && validPeriod(c.day, 'date', 86400)
+        && validPeriod(c.week, 'start', 604800)
+        && seconds(c.total, 400000000)
+        && seconds(c.all, 400000000)
+        && c.streak is map && c.streak.keys().hasOnly(['days', 'last'])
+        && c.streak.days is int && c.streak.days >= 0 && c.streak.days < 40000
+        && c.streak.last is string && c.streak.last.size() <= 10
+        && seconds(c.get('studying', 0), 99999999999999);
+    }
+    match /cards/{uid} {
+      allow read: if isMember();
+      allow create, update: if canUse(uid) && validCard(request.resource.data);
+      // The owner removes the card of someone who lost access.
+      allow delete: if canUse(uid) || isOwner();
+    }
+
+    // Friendships, one document per pair: friends/{smaller uid}_{larger uid}.
+    // Only the two people can see it. One asks, only the other can accept, either can end it.
+    match /friends/{pair} {
+      function mine(d) {
+        return isMember() && request.auth.uid in d.users;
+      }
+      allow read: if mine(resource.data);
+      allow create: if mine(request.resource.data)
+        && request.resource.data.keys().hasOnly(['users', 'from', 'status', 'createdAt'])
+        && request.resource.data.users is list
+        && request.resource.data.users.size() == 2
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && pair == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/cards/$(request.resource.data.users[0]))
+        && exists(/databases/$(database)/documents/cards/$(request.resource.data.users[1]));
+      allow update: if mine(resource.data)
+        && resource.data.from != request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if mine(resource.data);
     }
     // Everything else is denied by default.
   }

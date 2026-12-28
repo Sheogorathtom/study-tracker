@@ -4,6 +4,9 @@
 //   users/{uid}                  { subjects: [...], settings: {...} }
 //   users/{uid}/months/{YYYY-MM} { sessions: { <sessionId>: {...}, ... } }
 //   requests/{uid}               { email, name, status, createdAt }  (access requests)
+//   cards/{uid}                  { name, photo, day, week, total, all, streak, studying }
+//                                what others see about a person who joined Community
+//   friends/{uidA_uidB}          { users: [uidA, uidB], from, status, createdAt }
 //
 // Sessions are grouped by month so loading a year costs ~12 reads, and each session
 // is its own map key so two devices adding sessions never overwrite each other.
@@ -15,7 +18,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   doc, collection, onSnapshot, writeBatch, deleteField,
-  setDoc, updateDoc, serverTimestamp,
+  setDoc, updateDoc, deleteDoc, serverTimestamp, query, where,
   waitForPendingWrites, terminate, clearIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -84,7 +87,60 @@ export function watchAllRequests(onList, onRefused) {
 }
 
 export function setRequestStatus(uid, status) {
-  return updateDoc(doc(db, "requests", uid), { status });
+  const batch = writeBatch(db);
+  batch.update(doc(db, "requests", uid), { status });
+  // Without access a person also disappears from the leaderboard.
+  if (status === "declined") batch.delete(doc(db, "cards", uid));
+  return batch.commit();
+}
+
+// ---- community ----
+
+export function watchCards(onCards, onError) {
+  return onSnapshot(collection(db, "cards"), (snap) => {
+    const cards = {};
+    snap.forEach((d) => { cards[d.id] = d.data(); });
+    onCards(cards);
+  }, onError);
+}
+
+export function publishCard(uid, card) {
+  return setDoc(doc(db, "cards", uid), card, { merge: true });
+}
+
+export function removeCard(uid) {
+  return deleteDoc(doc(db, "cards", uid));
+}
+
+const pairOf = (a, b) => [a, b].sort();
+const friendRef = (a, b) => doc(db, "friends", pairOf(a, b).join("_"));
+
+// Reports { otherUid: "friend" | "incoming" | "sent" }.
+export function watchFriends(uid, onFriends, onError) {
+  return onSnapshot(query(collection(db, "friends"), where("users", "array-contains", uid)), (snap) => {
+    const friends = {};
+    snap.forEach((d) => {
+      const f = d.data();
+      const other = f.users[0] === uid ? f.users[1] : f.users[0];
+      friends[other] = f.status === "accepted" ? "friend" : f.from === uid ? "sent" : "incoming";
+    });
+    onFriends(friends);
+  }, onError);
+}
+
+export function askFriend(uid, other) {
+  return setDoc(friendRef(uid, other), {
+    users: pairOf(uid, other), from: uid, status: "pending", createdAt: serverTimestamp()
+  });
+}
+
+export function acceptFriend(uid, other) {
+  return updateDoc(friendRef(uid, other), { status: "accepted" });
+}
+
+// Declines or cancels a request, or ends a friendship.
+export function removeFriend(uid, other) {
+  return deleteDoc(friendRef(uid, other));
 }
 
 // Opens the user's data. `normalize` returns data in a fixed shape and key order.

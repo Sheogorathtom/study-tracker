@@ -440,6 +440,49 @@
   .profile-stats { grid-template-columns:repeat(2,1fr); margin-top:20px; }
   #profileDialog .dialog-actions #signOutBtn { margin-right:auto; }
   #accountName { max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tabs { display:flex; gap:6px; margin-bottom:16px; }
+  .tabs button { border:0; background:none; color:var(--text-secondary); font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif; padding:9px 16px; min-height:40px; border-radius:12px; cursor:pointer; display:flex; align-items:center; gap:8px; }
+  .tabs button:hover { color:var(--text-primary); }
+  .tabs button[aria-selected="true"] { background:var(--surface-1); color:var(--text-primary); box-shadow:inset 0 0 0 1px var(--border); }
+  .badge { background:#e88f50; color:#1c0f05; border-radius:10px; min-width:20px; padding:2px 6px; font-size:12px; line-height:16px; text-align:center; }
+  .segments { display:flex; gap:4px; background:var(--surface-2); border-radius:12px; padding:4px; }
+  .segments button { flex:1; border:0; background:none; color:var(--text-secondary); font:500 13px system-ui,-apple-system,"Segoe UI",sans-serif; padding:6px 12px; min-height:32px; border-radius:9px; cursor:pointer; white-space:nowrap; }
+  .segments button[aria-pressed="true"] { background:var(--surface-1); color:var(--text-primary); box-shadow:0 0 0 1px var(--border); }
+  .board { list-style:none; margin:14px 0 0; padding:0; }
+  .person { display:flex; align-items:center; gap:12px; padding:10px 8px; border-radius:12px; font-size:14px; }
+  .person .avatar { width:36px; height:36px; }
+  .person-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .person-main strong { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .person-main span { font-size:12px; color:var(--text-secondary); }
+  .person-main .live { color:var(--good); }
+  :root[data-theme="light"] .person-main .live { color:#1f7a55; }
+  .person .btn-ghost, .person .btn { flex-shrink:0; }
+  .person.me { background:var(--surface-2); }
+  .person.apart { margin-top:14px; }
+  .rank { width:26px; text-align:center; font-weight:700; color:var(--text-secondary); font-variant-numeric:tabular-nums; flex-shrink:0; }
+  .rank.top { color:#e88f50; }
+  :root[data-theme="light"] .rank.top { color:#b3591a; }
+  .hours { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .community-note { font-size:12px; line-height:1.6; color:var(--text-secondary); margin:14px 0 0; }
+  #communityView .request-group { margin:18px 0 10px; }
+  #peopleSearch { width:100%; margin-bottom:8px; }
+  .join-card { max-width:520px; margin:24px auto; padding:28px; }
+  .join-card h2 { margin:0 0 8px; font-size:20px; }
+  .join-card p { font-size:14px; line-height:1.6; color:var(--text-secondary); margin:0; }
+  .join-preview { background:var(--surface-2); padding:12px 14px; margin:18px 0 14px; }
+  .join-card .join-privacy { font-size:13px; margin-bottom:20px; }
+  .join-card .btn-accent { width:100%; min-height:44px; }
+  .title-ladder { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .title-step { background:var(--surface-2); border-radius:12px; padding:12px 14px; font-size:13px; color:var(--text-secondary); }
+  .title-step strong { display:block; font-weight:600; margin-bottom:4px; }
+  .title-step.earned strong { color:var(--text-primary); }
+  .title-step.current { box-shadow:inset 0 0 0 2px #e88f50; }
+  .title-progress { margin-top:16px; }
+  .title-progress .streak-today strong { color:var(--text-primary); }
+  .title-progress .streak-progress > div { height:100%; background:#eaa064; border-radius:6px; }
+  .community-leave { text-align:center; margin-top:20px; }
+  #communityError { color:var(--critical); font-size:13px; text-align:center; }
+  :root[data-theme="light"] #communityError { color:#a9475a; }
   .setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; border-top:1px solid var(--border); font-size:14px; }
   .setting-row p { margin:4px 0 0; font-size:12px; line-height:1.5; color:var(--text-secondary); }
   .setting-row strong { font-weight:600; }
@@ -506,6 +549,11 @@
     </div>
   </header>
 
+  <div class="tabs" id="tabs" role="tablist" hidden>
+    <button role="tab" id="tabStudy" aria-controls="studyView" aria-selected="true">My study</button>
+    <button role="tab" id="tabCommunity" aria-controls="communityView" aria-selected="false">Community <span class="badge" id="friendBadge" aria-label="friend requests" hidden></span></button>
+  </div>
+
   <dialog id="requestsDialog" aria-labelledby="requestsTitle">
     <h2 id="requestsTitle" style="margin:0; font-size:18px">Access requests</h2>
     <div id="requestsList"></div>
@@ -527,6 +575,10 @@
     <div class="summary-grid profile-stats">
       <div><div class="tile-label">All-time study</div><div class="tile-value" id="profileTotal"></div></div>
       <div><div class="tile-label">Sessions</div><div class="tile-value" id="profileSessions"></div></div>
+    </div>
+    <div class="title-progress">
+      <div class="streak-today"><strong id="profileTitleName"></strong><span id="profileTitleNext"></span></div>
+      <div class="streak-progress"><div id="profileTitleFill"></div></div>
     </div>
     <div class="dialog-actions"><button class="btn-ghost" id="signOutBtn">Sign out</button><button class="btn-ghost" data-close>Cancel</button><button class="btn btn-accent" id="profileSaveBtn">Save</button></div>
   </dialog>
@@ -554,6 +606,7 @@
 
   <dialog id="noteDialog"><h2 class="dialog-title">Session complete</h2><p id="completedDuration"></p><div class="field"><label for="sessionNote">What did you accomplish?</label><textarea id="sessionNote" rows="4" placeholder="e.g. IELTS Writing Task 2 practice"></textarea></div><div class="dialog-actions"><button class="btn btn-accent" id="saveSessionBtn">Save session</button></div></dialog>
 
+  <div id="studyView" role="tabpanel" aria-labelledby="tabStudy">
   <!-- Today: the main action and today's progress -->
   <div class="row row-today">
     <section class="card timer-card" aria-label="Timer">
@@ -658,6 +711,44 @@
     </section>
   </div>
 
+  </div>
+
+  <!-- Community: leaderboard, friends, titles -->
+  <div id="communityView" role="tabpanel" aria-labelledby="tabCommunity" hidden>
+    <section class="card join-card" id="joinCard">
+      <h2>Study together</h2>
+      <p>Join to see the leaderboard, add friends and compare your hours.</p>
+      <div class="person join-preview"><span class="avatar" id="joinAvatar"></span><div class="person-main"><strong id="joinName"></strong><span id="joinTitle"></span></div><button class="btn-ghost" id="joinEditBtn">Edit</button></div>
+      <p class="join-privacy">Everyone with access to this site will see your name, photo, hours, streak, title and when your timer is running. Your subjects, notes and email stay private. You can leave at any time.</p>
+      <button class="btn btn-accent" id="joinBtn">Join</button>
+    </section>
+    <div id="joinedArea" hidden>
+      <div class="row row-week">
+        <section class="card">
+          <div class="card-head"><h2>Leaderboard</h2>
+            <div class="segments" id="scopeSegments" role="group" aria-label="Who"><button data-value="all">Everyone</button><button data-value="friends">Friends</button></div>
+          </div>
+          <div class="segments wide" id="periodSegments" role="group" aria-label="Period"><button data-value="day">Today</button><button data-value="week">This week</button><button data-value="total">All time</button></div>
+          <ol class="board" id="board"></ol>
+          <p class="community-note">Only timer sessions count here, up to 4 hours each. A running timer is added when you stop it.</p>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Friends</h2><div class="meta" id="friendCount"></div></div>
+          <div id="friendList"></div>
+          <h3 class="request-group">Add friends</h3>
+          <input type="text" id="peopleSearch" placeholder="Search by name" aria-label="Search people by name" autocomplete="off">
+          <div id="peopleList"></div>
+        </section>
+      </div>
+      <section class="card">
+        <div class="card-head"><h2>Titles</h2><div class="meta">all-time hours, manual entries included</div></div>
+        <div class="title-ladder" id="titleLadder"></div>
+      </section>
+      <div class="community-leave"><button class="btn-ghost" id="leaveBtn">Leave Community</button></div>
+    </div>
+    <p class="gate-error" id="communityError" role="alert" hidden></p>
+  </div>
+
   <footer class="note" id="footerNote">Data is stored locally in this browser only (nothing is uploaded). To save a copy, open Settings and press Export.</footer>
 </div>
 
@@ -703,7 +794,8 @@
       settings: { theme: settings.theme === "light" ? "light" : "dark", shortFilter: [120, 180].indexOf(Number(settings.shortFilter)) >= 0 ? Number(settings.shortFilter) : 0,
         // Empty means: use the name and photo of the Google account.
         name: String(settings.name || "").trim().slice(0, 40),
-        photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(settings.photo) && settings.photo.length < 100000 ? settings.photo : "" }
+        photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(settings.photo) && settings.photo.length < 100000 ? settings.photo : "",
+        community: settings.community === true }
     };
   }
   function defaultData() {
@@ -717,7 +809,7 @@
     return null;
   }
   function saveData() {
-    if (store) store.save(data);
+    if (store) { store.save(data); publishSoon(); }
     else localStorage.setItem(STORAGE_KEY, JSON.stringify(normalize(data)));
   }
   function loadTimer() {
@@ -730,6 +822,7 @@
   function saveTimer() {
     if (runningTimer) localStorage.setItem(TIMER_KEY, JSON.stringify(runningTimer));
     else localStorage.removeItem(TIMER_KEY);
+    publishSoon();
   }
 
   function uid() {
@@ -1331,13 +1424,16 @@
   // ---------------- timer ----------------
   function effectiveSessions() { return data.sessions.filter(function(s) { return s.durationSec >= (data.settings.shortFilter || 0); }); }
   function escapeHTML(value) { return String(value).replace(/[&<>"']/g,function(c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  var streakNow = { days: 0, last: "" };
+  function currentStreak() { return streakNow; }
   function renderInsights() {
     var totals = {}, today = toISODate(new Date());
     effectiveSessions().forEach(function(s) { if(s.date <= today) totals[s.date]=(totals[s.date]||0)+s.durationSec; });
     var days=Object.keys(totals).filter(function(d){return totals[d]>=1800;}).sort(), best=0, run=0, previous=null;
     days.forEach(function(d){run=previous && toISODate(addDays(new Date(previous+"T12:00:00"),1))===d ? run+1 : 1; best=Math.max(best,run); previous=d;});
     var cursor=new Date(); if((totals[today]||0)<1800) cursor=addDays(cursor,-1);
-    var current=0; while((totals[toISODate(cursor)]||0)>=1800){current++;cursor=addDays(cursor,-1);}
+    var last=toISODate(cursor), current=0; while((totals[toISODate(cursor)]||0)>=1800){current++;cursor=addDays(cursor,-1);}
+    streakNow={days:current,last:current?last:""};
     document.getElementById("streakValue").textContent=current+" / "+best+" days";
     document.getElementById("streakPanel").className="streak-panel "+(current>0?"streak-active":"streak-idle");
     document.getElementById("streakCaption").textContent=current>0?"Keep the flame going.":"Your next session starts a spark.";
@@ -1464,6 +1560,7 @@
         if (!confirm("Import this backup? It will replace all current data.")) return;
         // Older backups have no name or photo: keep the current ones.
         parsed.settings = Object.assign({ name: data.settings.name, photo: data.settings.photo }, parsed.settings);
+        parsed.settings.community = data.settings.community; // joining is a choice, not part of a backup
         data = normalize(parsed);
         applySettings();
         saveData();
@@ -1706,6 +1803,260 @@
     });
   }
 
+  // Photos of other people: a small embedded picture or their Google photo, nothing else.
+  var SAFE_PHOTO = /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+|https:\/\/[a-z0-9-]+\.googleusercontent\.com\/.*)$/;
+
+  // ---------------- titles ----------------
+  var TITLES = [[10, "First Spark"], [50, "Warming Up"], [200, "Novice Learner"], [500, "Knowledge Seeker"], [1000, "Library Head 📚"], [5000, "Encyclopedia 🦅"], [10000, "Wiki Human"]];
+  function titleFor(seconds) {
+    var name = "Newcomer";
+    TITLES.forEach(function (t) { if (seconds >= t[0] * 3600) name = t[1]; });
+    return name;
+  }
+  function allTimeSeconds() { return data.sessions.reduce(function (a, s) { return a + s.durationSec; }, 0); }
+  function renderTitleProgress() {
+    var seconds = allTimeSeconds();
+    var next = TITLES.find(function (t) { return seconds < t[0] * 3600; });
+    el("profileTitleName").textContent = titleFor(seconds);
+    el("profileTitleNext").textContent = next ? formatHM(Math.max(60, next[0] * 3600 - seconds)).trim() + " to " + next[1] : "Highest title";
+    el("profileTitleFill").style.width = (next ? seconds / (next[0] * 3600) * 100 : 100) + "%";
+  }
+
+  // ---------------- community ----------------
+  // Replaced once someone is signed in; without accounts there is no community.
+  var publishSoon = function () {};
+  var MAX_COUNTED = 4 * 3600; // a forgotten timer can't win the leaderboard
+
+  function startCommunity(cloud, user, me) {
+    var cards = null, friends = {}, stopCards = null, stopFriends = null;
+    var scope = "all", period = "week", online = false;
+    var publishTimer = null, lastCard = "", lastStudying = 0;
+    var tabs = { study: el("tabStudy"), community: el("tabCommunity") };
+
+    function fail(error) {
+      if (signingOut) return;
+      console.error(error);
+      el("communityError").textContent = "Something didn't load or save (" + (error.code || "error") + "). Reload the page to try again.";
+      el("communityError").hidden = false;
+    }
+
+    // ---- my public card ----
+    function myCard() {
+      var today = toISODate(new Date()), week = toISODate(startOfWeek(new Date()));
+      var day = 0, inWeek = 0, total = 0;
+      data.sessions.forEach(function (s) {
+        if (s.source !== "timer" || s.date > today) return;
+        var counted = Math.min(s.durationSec, MAX_COUNTED);
+        total += counted;
+        if (s.date >= week) inWeek += counted;
+        if (s.date === today) day += counted;
+      });
+      return {
+        name: me().name, photo: me().photo,
+        day: { date: today, sec: Math.min(day, 86400) }, week: { start: week, sec: Math.min(inWeek, 604800) },
+        total: total, all: allTimeSeconds(), streak: currentStreak()
+      };
+    }
+    function publish() {
+      if (!data || !data.settings.community || !online || signingOut) return;
+      var card = myCard(), json = JSON.stringify(card);
+      var studying = runningTimer && runningTimer.phase !== "break" ? runningTimer.startMs : 0;
+      // Another device may be running the timer: report a stop only for our own.
+      var timerChanged = studying !== lastStudying;
+      if (json === lastCard && !timerChanged) return;
+      if (timerChanged) card.studying = studying;
+      lastCard = json;
+      lastStudying = studying;
+      cloud.publishCard(user.uid, card).catch(function (error) { lastCard = ""; fail(error); });
+    }
+    publishSoon = function () {
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(publish, 1200);
+    };
+
+    // ---- reading other people's cards ----
+    function secondsOf(card, which) {
+      if (which === "total") return card.total;
+      if (which === "day") return card.day.date === toISODate(new Date()) ? card.day.sec : 0;
+      return card.week.start === toISODate(startOfWeek(new Date())) ? card.week.sec : 0;
+    }
+    function isStudying(card) { return card.studying > 0 && Date.now() - card.studying < MAX_COUNTED * 1000; }
+    function streakOf(card) { return card.streak.last >= toISODate(addDays(new Date(), -1)) ? card.streak.days : 0; }
+    function photoOf(card) { return SAFE_PHOTO.test(card.photo) ? card.photo : ""; }
+
+    function person(uid, note, live) {
+      var card = cards[uid], row = document.createElement("div");
+      row.className = "person" + (uid === user.uid ? " me" : "");
+      var avatar = document.createElement("span");
+      avatar.className = "avatar";
+      setAvatar(avatar, card.name, photoOf(card));
+      var main = document.createElement("div"), name = document.createElement("strong"), sub = document.createElement("span");
+      main.className = "person-main";
+      name.textContent = card.name + (uid === user.uid ? " (you)" : "");
+      name.title = card.name;
+      sub.textContent = note;
+      main.append(name, sub);
+      if (live) { var now = document.createElement("span"); now.className = "live"; now.textContent = "● Studying now"; main.appendChild(now); }
+      row.append(avatar, main);
+      return row;
+    }
+    function empty(text) { var p = document.createElement("p"); p.className = "empty-state"; p.textContent = text; return p; }
+    function action(text, className, label, run) {
+      var b = document.createElement("button");
+      b.className = className;
+      b.textContent = text;
+      b.setAttribute("aria-label", label);
+      b.onclick = function () { b.disabled = true; Promise.resolve(run()).catch(function (error) { b.disabled = false; fail(error); }); };
+      return b;
+    }
+    function byName(a, b) { return cards[a].name.localeCompare(cards[b].name); }
+
+    function renderBoard() {
+      var list = Object.keys(cards).filter(function (uid) { return scope === "all" || uid === user.uid || friends[uid] === "friend"; })
+        .map(function (uid) { return { uid: uid, sec: secondsOf(cards[uid], period) }; })
+        .filter(function (x) { return x.sec > 0; })
+        .sort(function (a, b) { return b.sec - a.sec || byName(a.uid, b.uid); });
+      list.forEach(function (x, i) { x.rank = i && list[i - 1].sec === x.sec ? list[i - 1].rank : i + 1; });
+      var shown = list.slice(0, 10), mine = list.find(function (x) { return x.uid === user.uid; });
+      if (cards[user.uid] && shown.indexOf(mine) < 0) shown.push(mine || { uid: user.uid, sec: 0, rank: "–" });
+      el("board").replaceChildren.apply(el("board"), shown.map(function (x, i) {
+        var li = document.createElement("li"), row = person(x.uid, titleFor(cards[x.uid].all));
+        var rank = document.createElement("span"), hours = document.createElement("span");
+        rank.className = "rank" + (x.rank <= 3 ? " top" : "");
+        rank.textContent = x.rank;
+        hours.className = "hours";
+        hours.textContent = formatHM(x.sec).trim();
+        if (i === 10 || !x.sec) row.classList.add("apart");
+        row.prepend(rank);
+        row.appendChild(hours);
+        li.appendChild(row);
+        return li;
+      }));
+      if (!list.length) el("board").prepend(empty(period === "day" ? "Nobody has studied yet today. Start the timer to take first place." : "No timer sessions yet. Start the timer to take first place."));
+    }
+
+    function renderFriends() {
+      var known = Object.keys(friends).filter(function (uid) { return cards[uid]; }).sort(byName);
+      var box = el("friendList"), rows = [];
+      known.filter(function (uid) { return friends[uid] === "incoming"; }).forEach(function (uid) {
+        var row = person(uid, "Wants to be friends"), name = cards[uid].name;
+        row.append(action("Accept", "btn btn-accent", "Accept " + name, function () { return cloud.acceptFriend(user.uid, uid); }),
+          action("Decline", "btn-ghost", "Decline " + name, function () { return cloud.removeFriend(user.uid, uid); }));
+        rows.push(row);
+      });
+      var mine = known.filter(function (uid) { return friends[uid] === "friend"; });
+      mine.forEach(function (uid) {
+        var card = cards[uid], streak = streakOf(card);
+        var row = person(uid, titleFor(card.all) + " · " + formatHM(secondsOf(card, "week")).trim() + " this week" + (streak ? " · " + streak + "-day streak" : ""), isStudying(card));
+        var remove = action("✕", "icon-btn", "Remove " + card.name + " from friends", function () {
+          if (confirm("Remove " + card.name + " from your friends?")) return cloud.removeFriend(user.uid, uid);
+          remove.disabled = false;
+        });
+        row.appendChild(remove);
+        rows.push(row);
+      });
+      if (!rows.length) rows.push(empty("No friends yet. Add someone below."));
+      box.replaceChildren.apply(box, rows);
+      el("friendCount").textContent = mine.length ? mine.length + (mine.length === 1 ? " friend" : " friends") : "";
+      renderPeople();
+    }
+
+    function renderPeople() {
+      var text = el("peopleSearch").value.trim().toLowerCase();
+      var others = Object.keys(cards).filter(function (uid) { return uid !== user.uid && (!friends[uid] || friends[uid] === "sent"); }).sort(byName);
+      var found = others.filter(function (uid) { return cards[uid].name.toLowerCase().indexOf(text) >= 0; });
+      var rows = found.slice(0, 8).map(function (uid) {
+        var name = cards[uid].name, sent = friends[uid] === "sent";
+        var row = person(uid, sent ? "Request sent" : titleFor(cards[uid].all));
+        row.appendChild(sent ? action("Cancel", "btn-ghost", "Cancel request to " + name, function () { return cloud.removeFriend(user.uid, uid); })
+          : action("Add", "btn-ghost", "Add " + name, function () { return cloud.askFriend(user.uid, uid); }));
+        return row;
+      });
+      if (!rows.length) rows.push(empty(others.length ? "Nobody with that name." : "People appear here after they join Community."));
+      else if (found.length > 8) rows.push(empty("And " + (found.length - 8) + " more. Search by name to find them."));
+      el("peopleList").replaceChildren.apply(el("peopleList"), rows);
+    }
+
+    function renderLadder() {
+      var seconds = allTimeSeconds(), current = titleFor(seconds);
+      el("titleLadder").replaceChildren.apply(el("titleLadder"), TITLES.map(function (t) {
+        var step = document.createElement("div"), name = document.createElement("strong");
+        step.className = "title-step" + (seconds >= t[0] * 3600 ? " earned" : "") + (t[1] === current ? " current" : "");
+        name.textContent = t[1];
+        step.append(name, t[0].toLocaleString("en") + " hours" + (t[1] === current ? " · yours" : ""));
+        return step;
+      }));
+    }
+
+    function render() {
+      var joined = data.settings.community, visible = !el("communityView").hidden;
+      if (joined && !stopFriends) stopFriends = cloud.watchFriends(user.uid, function (next) { friends = next; render(); }, fail);
+      if (joined && !stopCards && visible) stopCards = cloud.watchCards(function (next) { cards = next; render(); }, fail);
+      if (!joined) {
+        if (stopFriends) stopFriends();
+        if (stopCards) stopCards();
+        stopFriends = stopCards = cards = null;
+        friends = {};
+        lastCard = "";
+        lastStudying = 0;
+      }
+      var asked = Object.keys(friends).filter(function (uid) { return friends[uid] === "incoming" && (!cards || cards[uid]); }).length;
+      el("friendBadge").hidden = !asked;
+      el("friendBadge").textContent = asked;
+      if (!visible) return;
+      el("joinCard").hidden = joined;
+      el("joinedArea").hidden = !joined;
+      if (!joined) {
+        el("joinName").textContent = me().name;
+        el("joinTitle").textContent = titleFor(allTimeSeconds());
+        setAvatar(el("joinAvatar"), me().name, me().photo);
+        return;
+      }
+      [["scopeSegments", scope], ["periodSegments", period]].forEach(function (s) {
+        el(s[0]).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.value === s[1]); });
+      });
+      renderLadder();
+      if (!cards) { el("board").replaceChildren(empty("Loading…")); return; }
+      renderBoard();
+      renderFriends();
+    }
+
+    function show(name) {
+      el("studyView").hidden = name !== "study";
+      el("communityView").hidden = name !== "community";
+      Object.keys(tabs).forEach(function (key) { tabs[key].setAttribute("aria-selected", key === name); });
+      if (name === "study") renderChart(); // it is drawn to the visible width
+      else render();
+    }
+    tabs.study.onclick = function () { show("study"); };
+    tabs.community.onclick = function () { show("community"); };
+    el("scopeSegments").onclick = function (e) { if (e.target.dataset.value) { scope = e.target.dataset.value; render(); } };
+    el("periodSegments").onclick = function (e) { if (e.target.dataset.value) { period = e.target.dataset.value; render(); } };
+    el("peopleSearch").oninput = function () { if (cards) renderPeople(); };
+    el("joinEditBtn").onclick = function () { el("accountBtn").click(); };
+    el("joinBtn").onclick = function () {
+      data.settings.community = true;
+      saveData();
+      publish();
+      render();
+    };
+    el("leaveBtn").onclick = function () {
+      if (!confirm("Leave Community? Others won't see you any more. Your study history stays, and your friends come back if you join again.")) return;
+      data.settings.community = false;
+      clearTimeout(publishTimer);
+      saveData();
+      cloud.removeCard(user.uid).catch(fail);
+      render();
+    };
+    el("tabs").hidden = false;
+
+    return {
+      refresh: function () { render(); publishSoon(); },
+      // Totals are published only when this device has the latest data.
+      setOnline: function (value) { online = value; if (value) publishSoon(); }
+    };
+  }
+
   // Shows the picture, or the first letter of the name when there is none.
   function setAvatar(box, name, src) {
     var key = name + "|" + src;
@@ -1760,6 +2111,13 @@
       el("accountName").textContent = custom || googleName.split(" ")[0];
       setAvatar(el("accountAvatar"), custom || googleName, data.settings.photo || googlePhoto);
     };
+    var community = startCommunity(cloud, user, function () {
+      // Never the email: a Google account without a name is shown as "Student".
+      return {
+        name: data.settings.name || (user.displayName || "").trim().slice(0, 40) || "Student",
+        photo: data.settings.photo || (SAFE_PHOTO.test(googlePhoto) ? googlePhoto : "")
+      };
+    });
     el("accountBtn").hidden = false;
     el("syncStatus").hidden = false;
     el("footerNote").textContent = "Data is saved to your profile and available on any device where you sign in.";
@@ -1776,7 +2134,8 @@
       el("profileNameInput").value = data.settings.name || googleName;
       el("profileError").hidden = true;
       showDraft();
-      el("profileTotal").textContent = formatHM(data.sessions.reduce(function (a, s) { return a + s.durationSec; }, 0)).trim();
+      el("profileTotal").textContent = formatHM(allTimeSeconds()).trim();
+      renderTitleProgress();
       el("profileSessions").textContent = data.sessions.length;
       el("profileDialog").showModal();
     };
@@ -1800,6 +2159,7 @@
       data.settings.photo = draftPhoto;
       saveData();
       refreshProfile();
+      community.refresh();
       el("profileDialog").close();
     };
     el("signOutBtn").onclick = async function () {
@@ -1827,13 +2187,15 @@
       },
       onData: function (next) {
         if (denied) return;
-        if (!started) { started = true; startApp(next); watchRequests(cloud); return; }
+        if (!started) { started = true; startApp(next); watchRequests(cloud); community.refresh(); return; }
         if (JSON.stringify(next) === JSON.stringify(normalize(data))) return;
         data = next;
         applySettings();
         renderAll();
+        community.refresh();
       },
       onStatus: function (state) {
+        community.setOnline(state === "saved" || state === "saving");
         if (state === "offline" && !started) el("gateText").textContent = "Loading your data… Check your internet connection if this takes long.";
         showSync(state === "saved" ? "Saved" : state === "saving" ? "Saving…" : state === "syncing" ? "Syncing…" : "Offline: will sync later", state === "offline");
       },
@@ -1867,7 +2229,7 @@
     var intro = "Sign in to keep your study history in your profile and open it on any device.";
     var cloud;
     try {
-      cloud = await import("./cloud.js?v=4");
+      cloud = await import("./cloud.js?v=5");
     } catch (e) {
       console.error(e);
       showGate("The site couldn't start.", false, location.protocol === "file:"
