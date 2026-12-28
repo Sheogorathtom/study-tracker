@@ -429,6 +429,14 @@
   .dialog-fields { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   .dialog-fields .field { min-width:0; }
   .dialog-fields .wide { grid-column:1 / -1; }
+  .avatar.large { width:72px; height:72px; font-size:28px; }
+  .profile-photo-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  #profileError { margin-top:10px; font-size:13px; color:var(--critical); }
+  :root[data-theme="light"] #profileError { color:#a9475a; }
+  .profile-email { margin-top:8px; overflow-wrap:anywhere; }
+  .profile-stats { grid-template-columns:repeat(2,1fr); margin-top:20px; }
+  #profileDialog .dialog-actions #signOutBtn { margin-right:auto; }
+  #accountName { max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; border-top:1px solid var(--border); font-size:14px; }
   .setting-row p { margin:4px 0 0; font-size:12px; line-height:1.5; color:var(--text-secondary); }
   .setting-row strong { font-weight:600; }
@@ -500,13 +508,23 @@
     <div class="form-row" style="margin-top:20px; justify-content:flex-end"><button class="btn btn-accent" id="requestsCloseBtn">Close</button></div>
   </dialog>
 
-  <dialog id="profileDialog" aria-labelledby="profileName">
-    <div class="profile-head"><span class="avatar large" id="profileAvatar"></span><div><h2 id="profileName"></h2><div class="sync" id="profileEmail"></div></div></div>
-    <div class="summary-grid" style="grid-template-columns:repeat(2,1fr)">
+  <dialog id="profileDialog" aria-labelledby="profileTitle">
+    <h2 id="profileTitle" class="dialog-title">Your profile</h2>
+    <div class="profile-head">
+      <span class="avatar large" id="profileAvatar"></span>
+      <div>
+        <div class="profile-photo-actions"><button class="btn-ghost" id="photoBtn">Change photo</button><button class="btn-ghost" id="photoResetBtn" hidden>Remove</button></div>
+        <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+    </div>
+    <div class="field"><label for="profileNameInput">Name</label><input type="text" id="profileNameInput" maxlength="40" autocomplete="off"></div>
+    <div class="sync profile-email" id="profileEmail"></div>
+    <div class="gate-error" id="profileError" role="alert" hidden></div>
+    <div class="summary-grid profile-stats">
       <div><div class="tile-label">All-time study</div><div class="tile-value" id="profileTotal"></div></div>
       <div><div class="tile-label">Sessions</div><div class="tile-value" id="profileSessions"></div></div>
     </div>
-    <div class="form-row" style="margin-top:20px; justify-content:space-between"><button class="btn-ghost" id="signOutBtn">Sign out</button><button class="btn btn-accent" id="profileCloseBtn">Close</button></div>
+    <div class="dialog-actions"><button class="btn-ghost" id="signOutBtn">Sign out</button><button class="btn-ghost" data-close>Cancel</button><button class="btn btn-accent" id="profileSaveBtn">Save</button></div>
   </dialog>
 
   <dialog id="settingsDialog" aria-labelledby="settingsTitle">
@@ -543,6 +561,7 @@
       <span class="timer-subject-tag" id="timerTag"></span>
       <div class="timer-actions">
         <button class="btn btn-start" id="timerToggleBtn">Start</button>
+        <button class="btn btn-accent" id="firstSubjectBtn" hidden>Add your first subject</button>
         <button class="btn-ghost" id="manualOpenBtn">Add time manually</button>
       </div>
       <div class="status" id="timerStatus" role="status" aria-live="polite"></div>
@@ -676,11 +695,14 @@
           notes: String(s.notes || ""), source: s.source === "timer" ? "timer" : "manual", createdAt: Number(s.createdAt) || 0
         };
       }).sort(function (a, b) { return a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1); }),
-      settings: { theme: settings.theme === "light" ? "light" : "dark", shortFilter: [120, 180].indexOf(Number(settings.shortFilter)) >= 0 ? Number(settings.shortFilter) : 0 }
+      settings: { theme: settings.theme === "light" ? "light" : "dark", shortFilter: [120, 180].indexOf(Number(settings.shortFilter)) >= 0 ? Number(settings.shortFilter) : 0,
+        // Empty means: use the name and photo of the Google account.
+        name: String(settings.name || "").trim().slice(0, 40),
+        photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(settings.photo) && settings.photo.length < 100000 ? settings.photo : "" }
     };
   }
   function defaultData() {
-    return normalize({ subjects: ["IELTS", "Unreal Engine", "Environment Art", "University"].map(function (name) { return { id: uid(), name: name, goalHours: 5 }; }) });
+    return normalize({});
   }
   function loadLocalData() {
     try {
@@ -919,8 +941,8 @@
       sel.innerHTML = "";
       if (data.subjects.length === 0) {
         var opt = document.createElement("option");
-        opt.textContent = "Add a subject first";
-        opt.disabled = true;
+        opt.textContent = "No subjects yet";
+        opt.disabled = opt.selected = true;
         sel.appendChild(opt);
         sel.disabled = true;
         return;
@@ -1125,7 +1147,7 @@
     }
 
     var maxSecs = Math.max.apply(null, dayTotals.map(function (d) { return d.total; }).concat([1]));
-    var maxHours = maxSecs / 3600;
+    var maxHours = maxSecs > 1 ? maxSecs / 3600 : 2; // an empty week still gets a readable scale
     var stepHours = niceStep(maxHours);
     var axisMaxHours = Math.ceil(maxHours / stepHours) * stepHours;
     if (axisMaxHours <= 0) axisMaxHours = stepHours;
@@ -1338,6 +1360,9 @@
     btn.disabled=!!pendingSession || (!runningTimer && !data.subjects.length);
     btn.textContent=runningTimer?"Stop":mode.value==="pomodoro"?(nextPhase==="break"?"Start break":"Start focus"):"Start";
     btn.className=runningTimer?"btn btn-stop":"btn btn-start";
+    var empty=!data.subjects.length && !runningTimer && !pendingSession;
+    btn.hidden=document.getElementById("manualOpenBtn").hidden=empty;
+    document.getElementById("firstSubjectBtn").hidden=!empty;
     display.classList.toggle("running",!!runningTimer);
     var elapsed=runningTimer?Math.max(0,(Date.now()-runningTimer.startMs)/1000):0;
     display.textContent=formatHMS(runningTimer && runningTimer.mode==="pomodoro"?Math.max(0,runningTimer.targetSec-elapsed):runningTimer?elapsed:mode.value==="pomodoro"?Number(preset.value)*(nextPhase==="break"?12:60):0);
@@ -1432,6 +1457,8 @@
           throw new Error("bad format");
         }
         if (!confirm("Import this backup? It will replace all current data.")) return;
+        // Older backups have no name or photo: keep the current ones.
+        parsed.settings = Object.assign({ name: data.settings.name, photo: data.settings.photo }, parsed.settings);
         data = normalize(parsed);
         applySettings();
         saveData();
@@ -1475,6 +1502,11 @@
     e.target.value = "";
   });
   document.getElementById("settingsBtn").addEventListener("click", function () { document.getElementById("settingsDialog").showModal(); });
+  document.getElementById("firstSubjectBtn").addEventListener("click", function () {
+    var input = document.getElementById("newSubjectName");
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
   document.getElementById("manualOpenBtn").addEventListener("click", function () { document.getElementById("manualDialog").showModal(); });
   document.querySelectorAll("[data-close]").forEach(function (btn) {
     btn.addEventListener("click", function () { btn.closest("dialog").close(); });
@@ -1497,7 +1529,9 @@
     if (showingTable) renderChart();
   });
 
+  var refreshProfile = function () {}; // set once someone is signed in
   function applySettings() {
+    refreshProfile();
     document.documentElement.dataset.theme=data.settings.theme;
     document.getElementById("themeBtn").textContent=data.settings.theme==="light"?"Dark mode":"Light mode";
     document.getElementById("shortFilter").value=String(data.settings.shortFilter);
@@ -1655,15 +1689,39 @@
     cloud.watchAllRequests(render, function () { el("requestsBtn").hidden = true; });
   }
 
-  function setAvatar(box, user) {
-    var name = user.displayName || user.email || "?";
-    box.textContent = name.charAt(0).toUpperCase();
-    if (!user.photoURL) return;
+  // Shows the picture, or the first letter of the name when there is none.
+  function setAvatar(box, name, src) {
+    var key = name + "|" + src;
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.textContent = Array.from(name)[0].toUpperCase();
+    if (!src) return;
     var img = new Image();
     img.alt = "";
     img.referrerPolicy = "no-referrer";
-    img.onload = function () { box.replaceChildren(img); };
-    img.src = user.photoURL;
+    img.onload = function () { if (box.dataset.key === key) box.replaceChildren(img); };
+    img.src = src;
+  }
+
+  // Cuts the middle square and shrinks it, so the photo fits in the profile document.
+  function readPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("not an image")); };
+      img.onload = function () {
+        var size = 192, side = Math.min(img.naturalWidth, img.naturalHeight);
+        var canvas = document.createElement("canvas");
+        canvas.width = canvas.height = size;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = url;
+    });
   }
 
   function showSync(text, warn) {
@@ -1677,22 +1735,56 @@
     TIMER_KEY = "studyTrackerTimer_v1_" + user.uid;
     showGate("Loading your data…", false);
 
-    var name = user.displayName || user.email || "Profile";
-    el("accountName").textContent = name.split(" ")[0];
-    el("profileName").textContent = name;
+    var googleName = user.displayName || user.email || "Profile";
+    var googlePhoto = user.photoURL || "";
     el("profileEmail").textContent = user.email || "";
-    setAvatar(el("accountAvatar"), user);
-    setAvatar(el("profileAvatar"), user);
+    refreshProfile = function () {
+      var custom = data.settings.name;
+      el("accountName").textContent = custom || googleName.split(" ")[0];
+      setAvatar(el("accountAvatar"), custom || googleName, data.settings.photo || googlePhoto);
+    };
     el("accountBtn").hidden = false;
     el("syncStatus").hidden = false;
     el("footerNote").textContent = "Data is saved to your profile and available on any device where you sign in.";
 
+    // Changes in the dialog are a draft until Save is pressed.
+    var draftPhoto = "";
+    function showDraft() {
+      setAvatar(el("profileAvatar"), el("profileNameInput").value.trim() || googleName, draftPhoto || googlePhoto);
+      el("photoResetBtn").hidden = !draftPhoto;
+      el("photoResetBtn").textContent = googlePhoto ? "Use Google photo" : "Remove";
+    }
     el("accountBtn").onclick = function () {
+      draftPhoto = data.settings.photo;
+      el("profileNameInput").value = data.settings.name || googleName;
+      el("profileError").hidden = true;
+      showDraft();
       el("profileTotal").textContent = formatHM(data.sessions.reduce(function (a, s) { return a + s.durationSec; }, 0)).trim();
       el("profileSessions").textContent = data.sessions.length;
       el("profileDialog").showModal();
     };
-    el("profileCloseBtn").onclick = function () { el("profileDialog").close(); };
+    el("profileNameInput").oninput = showDraft;
+    el("profileNameInput").onkeydown = function (e) { if (e.key === "Enter" && !e.isComposing) el("profileSaveBtn").click(); };
+    el("photoBtn").onclick = function () { el("photoFile").click(); };
+    el("photoResetBtn").onclick = function () { draftPhoto = ""; showDraft(); };
+    el("photoFile").onchange = function () {
+      var file = el("photoFile").files[0];
+      el("photoFile").value = "";
+      if (!file) return;
+      el("profileError").hidden = true;
+      readPhoto(file).then(function (photo) { draftPhoto = photo; showDraft(); }, function () {
+        el("profileError").textContent = "This file can't be opened as a photo. Choose a JPG, PNG or WebP image.";
+        el("profileError").hidden = false;
+      });
+    };
+    el("profileSaveBtn").onclick = function () {
+      var name = el("profileNameInput").value.trim();
+      data.settings.name = name === googleName ? "" : name;
+      data.settings.photo = draftPhoto;
+      saveData();
+      refreshProfile();
+      el("profileDialog").close();
+    };
     el("signOutBtn").onclick = async function () {
       if (runningTimer && !confirm("The timer is still running. Sign out anyway? It will continue when you sign in again on this device.")) return;
       el("signOutBtn").disabled = true;
