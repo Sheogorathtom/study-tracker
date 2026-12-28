@@ -532,6 +532,7 @@
     <div class="setting-row"><div><strong>Theme</strong></div><button class="btn-ghost" id="themeBtn">Light mode</button></div>
     <div class="setting-row"><div><label for="shortFilter"><strong>Ignore short sessions</strong></label><p id="filterStatus">Hidden sessions aren't deleted. They come back when this is off.</p></div><select id="shortFilter"><option value="0">Off</option><option value="120">Under 2 min</option><option value="180">Under 3 min</option></select></div>
     <div class="setting-row"><div><strong>Backup</strong><p>Save a copy to a file, or replace your data from one.</p></div><div class="backup"><button class="btn-ghost" id="exportBtn">Export</button><button class="btn-ghost" id="importBtn">Import</button></div><input type="file" id="importFile" accept="application/json" style="display:none"></div>
+    <div class="setting-row" id="accessRow" hidden><div><strong>People and access</strong><p id="accessSummary"></p></div><button class="btn-ghost" id="accessBtn">Manage</button></div>
     <div class="dialog-actions"><button class="btn btn-accent" data-close>Done</button></div>
   </dialog>
 
@@ -1648,16 +1649,23 @@
       return b;
     }
 
-    function render(list) {
-      var waiting = list.filter(function (r) { return r.status === "pending"; }).length;
-      el("requestsBtn").hidden = false;
-      el("requestsBtn").textContent = waiting ? "Requests (" + waiting + ")" : "Requests";
+    // The header button shows new requests only; the full list opens from Settings.
+    var latest = [], showAll = false;
+    function render() {
+      var count = function (status) { return latest.filter(function (r) { return r.status === status; }).length; };
+      var waiting = count("pending");
+      el("requestsBtn").hidden = !waiting;
+      el("requestsBtn").textContent = "Requests (" + waiting + ")";
+      el("accessRow").hidden = false;
+      el("accessSummary").textContent = count("approved") + " with access, " + count("declined") + " declined";
+      el("requestsTitle").textContent = showAll ? "People and access" : "New requests";
+      var list = showAll ? latest : latest.filter(function (r) { return r.status === "pending"; });
       var box = el("requestsList");
       box.replaceChildren();
       if (!list.length) {
         var empty = document.createElement("p");
         empty.className = "empty-state";
-        empty.textContent = "No requests yet. When someone asks for access, they will appear here.";
+        empty.textContent = showAll ? "No requests yet. When someone asks for access, they will appear here." : "No new requests. Everyone else is in Settings, under People and access.";
         box.appendChild(empty);
       }
       groups.forEach(function (group) {
@@ -1684,9 +1692,14 @@
       });
     }
 
-    el("requestsBtn").onclick = function () { el("requestsDialog").showModal(); };
+    function open(all) { showAll = all; render(); el("requestsDialog").showModal(); }
+    el("requestsBtn").onclick = function () { open(false); };
+    el("accessBtn").onclick = function () { el("settingsDialog").close(); open(true); };
     el("requestsCloseBtn").onclick = function () { el("requestsDialog").close(); };
-    cloud.watchAllRequests(render, function () { el("requestsBtn").hidden = true; });
+    cloud.watchAllRequests(function (list) { latest = list; render(); }, function () {
+      el("requestsBtn").hidden = true;
+      el("accessRow").hidden = true;
+    });
   }
 
   // Shows the picture, or the first letter of the name when there is none.
