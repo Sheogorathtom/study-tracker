@@ -1,11 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in person can read and write only their own data.
+    // Who may use the site. These are examples: put the real addresses only in the
+    // Firebase console (Firestore Database > Rules > Publish), because this
+    // repository is public. Write every address in lowercase.
+    function isAllowed() {
+      return request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in [
+          'first.person@example.com',
+          'second.person@example.com'
+        ];
+    }
+
+    // Each allowed person can read and write only their own data.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if request.auth != null && request.auth.uid == uid && isAllowed();
       match /months/{month} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow read, write: if request.auth != null && request.auth.uid == uid && isAllowed();
       }
     }
     // Everything else is denied by default.
