@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Tracker</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --surface-2:      #201f24;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --accent:         #9085e9;
+    --accent-strong:  #a99cf7;
+    --good:           #0ca30c;
+    --warning:        #fab219;
+    --critical:       #e66767;
+    --heat-empty:     #262622;
+
+    /* categorical series, fixed order, dark-mode steps */
+    --s1: #3987e5; /* blue */
+    --s2: #d95926; /* orange */
+    --s3: #199e70; /* aqua */
+    --s4: #c98500; /* yellow */
+    --s5: #d55181; /* magenta */
+    --s6: #008300; /* green */
+    --s7: #9085e9; /* violet */
+    --s8: #e66767; /* red */
+    --sOther: #5b5a56; /* fold beyond slot 8 */
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--page-plane);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body { padding: 28px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  /* ---------- header / week nav ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+  }
+  .weeknav {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px 8px;
+  }
+  .weeknav button {
+    background: transparent; border: none; color: var(--text-secondary);
+    font-size: 16px; width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+  }
+  .weeknav button:hover { background: var(--border); color: var(--text-primary); }
+  .weeknav .label { font-size: 13px; font-weight: 600; padding: 0 8px; letter-spacing: .02em; }
+  .weeknav .today-btn {
+    width: auto; padding: 0 10px; font-size: 12px; color: var(--accent-strong);
+    border: 1px solid var(--border); margin-left: 4px;
+  }
+  .backup { display: flex; gap: 8px; }
+  .btn-ghost {
+    background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary);
+    padding: 7px 12px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  }
+  .btn-ghost:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .subtitle { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+
+  /* ---------- cards ---------- */
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 22px; margin-bottom: 18px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  }
+  .card-head h2 { font-size: 15px; margin: 0; font-weight: 600; }
+  .card-head .meta { font-size: 12px; color: var(--text-muted); }
+
+  /* ---------- summary tiles ---------- */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+  }
+  .tile-label {
+    font-size: 11px; letter-spacing: .06em; color: var(--text-muted);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .tile-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .tile-sub.good { color: var(--good); }
+  @media (max-width: 720px) { .summary-grid { grid-template-columns: repeat(2,1fr); row-gap: 20px; } }
+
+  /* ---------- timer ---------- */
+  .timer-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  select, input[type="date"], input[type="number"], input[type="text"] {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-primary);
+    padding: 9px 10px; border-radius: 8px; font-size: 13px; font-family: inherit;
+  }
+  select:focus, input:focus { outline: 1px solid var(--accent); }
+  .timer-display {
+    font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums;
+    min-width: 150px; letter-spacing: .02em;
+  }
+  .timer-display.running { color: var(--accent-strong); }
+  .btn {
+    border: none; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 600;
+    cursor: pointer; color: #0d0d0d;
+  }
+  .btn-start { background: var(--accent-strong); }
+  .btn-start:hover { background: #b6acf9; }
+  .btn-stop { background: var(--critical); color: #1a0505; }
+  .btn-stop:hover { background: #ef8080; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .timer-subject-tag { font-size: 12px; color: var(--text-muted); }
+
+  /* ---------- manual entry + add subject forms ---------- */
+  .form-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .field input, .field select { width: 100%; }
+  .field.small input { width: 70px; }
+  .btn-accent { background: var(--accent); color: #100c22; }
+  .btn-accent:hover { background: var(--accent-strong); }
+
+  /* ---------- subjects / goals ---------- */
+  .subject-list { display: flex; flex-direction: column; gap: 12px; }
+  .subject-row { display: flex; align-items: center; gap: 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .subject-name { width: 130px; flex-shrink: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .progress-track {
+    flex: 1; height: 8px; background: var(--gridline); border-radius: 4px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; border-radius: 4px; }
+  .subject-stat { width: 190px; flex-shrink: 0; font-size: 12px; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+  .subject-goal-edit { width: 60px; flex-shrink: 0; }
+  .icon-btn {
+    background: transparent; border: none; color: var(--text-muted); cursor: pointer;
+    font-size: 15px; padding: 2px 6px; border-radius: 6px;
+  }
+  .icon-btn:hover { color: var(--critical); background: var(--border); }
+  .empty-state { color: var(--text-muted); font-size: 13px; padding: 10px 0; }
+
+  /* ---------- heatmap ---------- */
+  .heatmap-scroll { position: relative; }
+  #heatmapSvg { display: block; width: 100%; height: auto; overflow: visible; }
+  .heat-cell { cursor: pointer; }
+  .heat-cell:hover { stroke: var(--text-primary); stroke-width: 1; }
+  .heatmap-legend {
+    display: flex; align-items: center; gap: 8px; margin-top: 10px;
+    font-size: 12px; color: var(--text-secondary); flex-wrap: wrap;
+  }
+  .heatmap-legend .legend-swatch { width: 11px; height: 11px; border-radius: 3px; }
+  .heatmap-legend .legend-group { display: flex; align-items: center; gap: 5px; }
+  #heatmapTooltip { position: fixed; z-index: 50; }
+
+  /* ---------- chart ---------- */
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);
+    cursor: pointer; user-select: none; padding: 3px 6px; border-radius: 6px;
+  }
+  .legend-item:hover { background: var(--border); }
+  .legend-item.hidden { opacity: .35; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+  .chart-scroll { position: relative; }
+  #chartSvg { width: 100%; height: auto; display: block; }
+  .axis-label { fill: var(--text-muted); font-size: 11px; }
+  .day-label { fill: var(--text-secondary); font-size: 12px; font-weight: 600; }
+  .grid-line { stroke: var(--gridline); stroke-width: 1; }
+  .baseline-line { stroke: var(--baseline); stroke-width: 1; }
+  .bar-col-hit { fill: transparent; cursor: pointer; }
+  .value-label { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  .tooltip {
+    position: absolute; pointer-events: none; background: #26252b; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    opacity: 0; transition: opacity .1s; z-index: 10; min-width: 140px;
+  }
+  .tooltip.show { opacity: 1; }
+  .tooltip .tt-title { font-weight: 700; margin-bottom: 6px; }
+  .tooltip .tt-row { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin-top: 3px; }
+  .tooltip .tt-row .k { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+  .tooltip .tt-row .v { font-variant-numeric: tabular-nums; }
+  .tooltip .tt-total { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; font-weight: 700; display:flex; justify-content: space-between; }
+
+  .table-toggle { font-size: 12px; color: var(--accent-strong); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 0; margin-top: 10px; }
+  table.plain { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  table.plain th { text-align: left; color: var(--text-muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  table.plain td { padding: 6px 8px; border-bottom: 1px solid var(--gridline); font-variant-numeric: tabular-nums; }
+
+  /* ---------- history ---------- */
+  .history-list { max-height: 300px; overflow-y: auto; }
+  .history-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--gridline);
+    font-size: 13px;
+  }
+  .history-row:last-child { border-bottom: none; }
+  .history-date { width: 90px; color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
+  .history-subject { flex: 1; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+  .history-subject span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-dur { width: 90px; text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .history-src { width: 20px; text-align: center; color: var(--text-muted); font-size: 11px; flex-shrink: 0; }
+
+  footer.note { color: var(--text-muted); font-size: 11px; text-align: center; margin-top: 24px; }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --surface-2: #f6f4fb;
+    --page-plane: #f2f0f8;
+    --text-primary: #302a43;
+    --text-secondary: #625971;
+    --text-muted: #756b83;
+    --gridline: #ece7f3;
+    --baseline: #cfc6dc;
+    --border: rgba(87,65,116,.14);
+    --accent: #e0d4fa;
+    --accent-strong: #d2bff3;
+    --good: #80c9a4;
+    --warning: #f0cf86;
+    --critical: #eea3ab;
+    --heat-empty: #eeeaf3;
+    /* Soft subject colors for charts, legends, and progress bars. */
+    --s1: #85b7ec;
+    --s2: #ecb092;
+    --s3: #81c8b3;
+    --s4: #dfc17c;
+    --s5: #dfa0bd;
+    --s6: #9bc58b;
+    --s7: #b7a1e1;
+    --s8: #e8a2a8;
+    --sOther: #b2a9bd;
+  }
+  :root[data-theme="light"] .btn-start,
+  :root[data-theme="light"] .btn-accent {
+    background: var(--accent);
+    color: #493464;
+    border: 1px solid #cdb8ef;
+  }
+  :root[data-theme="light"] .btn-start:hover,
+  :root[data-theme="light"] .btn-accent:hover { background: var(--accent-strong); }
+  :root[data-theme="light"] .btn-stop { background: #f5d5da; color: #703441; border: 1px solid #e8b4bd; }
+  :root[data-theme="light"] .btn-stop:hover { background: #eebfc8; }
+  :root[data-theme="light"] .today-btn,
+  :root[data-theme="light"] .table-toggle,
+  :root[data-theme="light"] .status { color: #71539b; }
+  :root[data-theme="light"] .timer-display.running { color: #71539b; }
+  :root[data-theme="light"] .tile-sub.good { color: #327552; }
+  :root[data-theme="light"] .icon-btn:hover { color: #a9475a; }
+  :root[data-theme="light"] .tooltip { box-shadow: 0 8px 24px rgba(67,48,91,.12); }
+  :root[data-theme="light"] input::placeholder,
+  :root[data-theme="light"] textarea::placeholder { color: #80748e; }
+  :root[data-theme="light"] select:focus,
+  :root[data-theme="light"] input:focus,
+  :root[data-theme="light"] textarea:focus { outline: 2px solid #a18ac3; outline-offset: 2px; }
+  .tooltip { background:var(--surface-2); }
+  textarea { background:var(--surface-2); color:var(--text-primary); border:1px solid var(--border); border-radius:8px; padding:10px; font:inherit; width:100%; resize:vertical; }
+  .insight-grid { display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:center; }
+  .donut-layout { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+  #donut { width:180px; height:180px; border-radius:50%; position:relative; flex-shrink:0; }
+  #donut::after { display:none; content:""; position:absolute; inset:30px; border-radius:50%; background:var(--surface-1); }
+  #donutLegend { flex:1; min-width:170px; }
+  .distribution-row { display:flex; justify-content:space-between; gap:12px; margin:12px 0; font-size:13px; }
+  .history-subject { flex-wrap:wrap; }
+  .session-note { flex-basis:100%; font-size:12px; color:var(--text-secondary); white-space:pre-wrap!important; overflow-wrap:anywhere; }
+  dialog { background:var(--surface-1); color:var(--text-primary); border:1px solid var(--border); border-radius:14px; padding:24px; width:min(460px,90vw); }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  .status { color:var(--accent-strong); font-size:13px; min-height:20px; margin-top:10px; }
+  @media(max-width:720px) { body {padding:14px;} .insight-grid {grid-template-columns:1fr;} .subject-row {flex-wrap:wrap;} .subject-stat {width:auto;} .history-date {width:70px;} .card-head {gap:10px;flex-wrap:wrap;} }
+
+  /* Flat visual refresh. */
+  body { padding:32px 24px; }
+  .wrap { max-width:1120px; }
+  h1 { font-size:28px; letter-spacing:-1px; }
+  .subtitle { margin-bottom:0; line-height:1.6; }
+  .topbar { margin-bottom:28px; }
+  .card { border-radius:20px; padding:24px; margin-bottom:20px; }
+  .card-head { margin-bottom:20px; }
+  .card-head h2 { font-size:16px; letter-spacing:-.25px; }
+  .btn, .btn-ghost { border-radius:12px; transition:background .15s, transform .15s; }
+  .btn:hover { transform:translateY(-1px); }
+  .btn:active { transform:translateY(0); }
+  select, input[type="date"], input[type="number"], input[type="text"], textarea { border-radius:11px; }
+  .summary-grid > div { padding:16px; background:var(--surface-2); border-radius:14px; }
+  .summary-grid { gap:12px; }
+  .tile-value { letter-spacing:-.8px; }
+  .tile-label { letter-spacing:.08em; }
+  .streak-panel { background:var(--surface-2); border:1px solid var(--border); padding:22px; border-radius:16px; }
+  .streak-heading { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .fire-badge { width:62px; height:62px; display:grid; place-items:center; border-radius:18px; background:#39271e; flex-shrink:0; }
+  :root[data-theme="light"] .fire-badge { background:#fff0e1; }
+  .fire-icon { width:38px; height:44px; transform-origin:50% 90%; }
+  .streak-active .fire-icon { animation:fire-sway 2.6s ease-in-out infinite; }
+  .fire-inner { transform-origin:50% 85%; }
+  .streak-active .fire-inner { animation:fire-flicker 1.8s ease-in-out infinite; }
+  .streak-idle .fire-icon { opacity:.55; }
+  .streak-panel .tile-sub { font-size:12px; line-height:1.7; margin-bottom:0; }
+  .streak-panel .tile-value { font-size:30px; }
+  #streakCaption { font-size:12px; color:var(--text-secondary); margin-top:5px; }
+  .streak-progress { height:6px; background:var(--gridline); border-radius:6px; margin-top:16px; overflow:hidden; }
+  #streakProgressFill { height:100%; background:#eaa064; border-radius:6px; transition:width .3s; }
+  .insight-grid { grid-template-columns:minmax(260px,1fr) 2fr; }
+  .history-row { padding:14px 4px; }
+  .progress-track { height:7px; }
+  @keyframes fire-sway { 0%,100% {transform:rotate(-3deg) scale(1);} 50% {transform:rotate(3deg) scale(1.035);} }
+  @keyframes fire-flicker { 0%,100% {transform:scaleY(1);} 50% {transform:scaleY(.88);} }
+  @media(prefers-reduced-motion:reduce) { .streak-active .fire-icon,.streak-active .fire-inner {animation:none;} *, *::before, *::after {transition:none!important;} }
+  @media(max-width:720px) { body {padding:16px 12px;} .card {padding:18px; border-radius:16px;} .insight-grid {grid-template-columns:1fr;} .summary-grid > div {padding:12px;} h1 {font-size:25px;} }
+
+  /* ---------- account ---------- */
+  [hidden] { display:none !important; }
+  .gate { min-height:80vh; display:grid; place-items:center; }
+  .gate .card { width:min(400px,100%); text-align:center; padding:36px 28px; }
+  .gate p { color:var(--text-secondary); font-size:14px; line-height:1.6; margin:10px 0 24px; }
+  .gate .gate-error { color:var(--critical); font-size:13px; margin:16px 0 0; }
+  :root[data-theme="light"] .gate .gate-error { color:#a9475a; }
+  .google-btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#fff; color:#1f1f1f; border:1px solid #dadce0; border-radius:12px; padding:12px 18px; font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif; cursor:pointer; }
+  .google-btn:hover { background:#f4f4f6; }
+  .google-btn:disabled { opacity:.6; cursor:default; }
+  .google-btn:focus-visible, .account-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .account-btn { display:flex; align-items:center; gap:8px; max-width:220px; background:var(--surface-1); border:1px solid var(--border); color:var(--text-primary); border-radius:999px; padding:4px 12px 4px 4px; font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif; cursor:pointer; }
+  .account-btn:hover { border-color:var(--text-secondary); }
+  .account-btn > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .avatar { width:28px; height:28px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; overflow:hidden; background:var(--accent); color:#100c22; font-weight:700; }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .avatar.large { width:56px; height:56px; font-size:22px; }
+  .profile-head { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+  .profile-head > div:last-child { min-width:0; overflow-wrap:anywhere; }
+  .profile-head h2 { margin:0 0 2px; font-size:18px; }
+  .sync { font-size:12px; color:var(--text-muted); }
+  .sync.warn { color:var(--warning); }
+  :root[data-theme="light"] .sync.warn { color:#8a6212; }
+  .notice { background:var(--surface-1); border:1px solid var(--warning); border-radius:12px; padding:12px 16px; font-size:13px; line-height:1.5; margin-bottom:20px; }
+</style>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<main class="gate" id="gate">
+  <div class="card">
+    <h1>Study Tracker</h1>
+    <p id="gateText">Loading…</p>
+    <button class="google-btn" id="signInBtn" hidden>
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+    <p class="gate-error" id="gateError" role="alert" hidden></p>
+  </div>
+</main>
+<div class="wrap" id="appRoot" hidden>
+  <div class="notice" id="localNotice" hidden>Accounts are not set up yet: data is saved only in this browser. See README.md in the repository.</div>
+
+  <div class="topbar">
+    <div>
+      <h1>Study Tracker</h1>
+      <div class="subtitle" id="subtitle">Track what you study, hit your weekly goals.</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div class="weeknav">
+        <button id="prevWeek" title="Previous week">‹</button>
+        <span class="label" id="weekLabel">–</span>
+        <button id="nextWeek" title="Next week">›</button>
+        <button class="today-btn" id="thisWeekBtn">This week</button>
+      </div>
+      <div class="backup">
+        <button class="btn-ghost" id="themeBtn">Light mode</button>
+        <button class="btn-ghost" id="exportBtn">Export backup</button>
+        <button class="btn-ghost" id="importBtn">Import backup</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+      <button class="account-btn" id="accountBtn" title="Your profile" hidden><span class="avatar" id="accountAvatar"></span><span id="accountName"></span></button>
+      <span class="sync" id="syncStatus" role="status" hidden></span>
+    </div>
+  </div>
+
+  <dialog id="profileDialog" aria-labelledby="profileName">
+    <div class="profile-head"><span class="avatar large" id="profileAvatar"></span><div><h2 id="profileName"></h2><div class="sync" id="profileEmail"></div></div></div>
+    <div class="summary-grid" style="grid-template-columns:repeat(2,1fr)">
+      <div><div class="tile-label">All-time study</div><div class="tile-value" id="profileTotal"></div></div>
+      <div><div class="tile-label">Sessions</div><div class="tile-value" id="profileSessions"></div></div>
+    </div>
+    <div class="form-row" style="margin-top:20px; justify-content:space-between"><button class="btn-ghost" id="signOutBtn">Sign out</button><button class="btn btn-accent" id="profileCloseBtn">Close</button></div>
+  </dialog>
+
+  <!-- Dashboard summary -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Dashboard summary</h2>
+      <div class="meta" id="summaryRange">–</div>
+    </div>
+    <div class="summary-grid">
+      <div>
+        <div class="tile-label">Total hours</div>
+        <div class="tile-value" id="statTotal">0:00:00</div>
+      </div>
+      <div>
+        <div class="tile-label">Weekly goal</div>
+        <div class="tile-value" id="statGoalPct">–</div>
+        <div class="tile-sub" id="statGoalSub"></div>
+      </div>
+      <div>
+        <div class="tile-label">Average daily hours</div>
+        <div class="tile-value" id="statAvg">0:00:00</div>
+      </div>
+      <div>
+        <div class="tile-label">Days studied</div>
+        <div class="tile-value" id="statDays">0 / 7</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Analytics &amp; insights</h2><select id="distributionPeriod" aria-label="Distribution period"><option value="month">This month</option><option value="all">All time</option></select></div>
+    <div class="insight-grid"><div class="streak-panel streak-idle" id="streakPanel">
+      <div class="streak-heading"><div class="fire-badge" aria-hidden="true"><svg class="fire-icon" viewBox="0 0 48 60"><path fill="#e88f50" d="M27 2C31 17 43 21 43 37c0 13-8 21-19 21S5 50 5 38c0-10 6-18 13-25-1 10 3 14 6 15C29 21 29 12 27 2Z"/><path class="fire-inner" fill="#f8cf80" d="M24 29c1 9 10 12 10 19 0 6-4 10-10 10s-10-4-10-10c0-7 5-11 10-19Z"/></svg></div><div><div class="tile-label">Daily study streak</div><div id="streakCaption">Start your next chapter.</div></div></div>
+      <div class="tile-value" id="streakValue">0 / 0 days</div><div class="tile-sub">Current / personal best</div>
+      <div class="streak-progress" role="progressbar" aria-label="Today's study goal" aria-valuemin="0" aria-valuemax="30" id="streakProgress"><div id="streakProgressFill" style="width:0%"></div></div>
+      <p class="tile-sub">Today's progress: <span id="todayProgress">0 / 30 min</span><br>30 minutes of study keeps the flame going.</p></div>
+    <div class="donut-layout"><div id="donut" role="img" aria-label="Subject time distribution"></div><div id="donutLegend"></div></div></div>
+  </div>
+  <div class="card"><div class="card-head"><h2>Session filter</h2></div><label for="shortFilter">Ignore sessions shorter than </label><select id="shortFilter"><option value="0">Off</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select><p class="tile-sub" id="filterStatus">Ignored sessions stay in your backup and reappear when the filter is off.</p></div>
+  <!-- Yearly heatmap -->
+  <div class="card">
+    <div class="card-head">
+      <div class="weeknav">
+        <button id="prevYear" title="Previous year">‹</button>
+        <span class="label" id="heatmapYearLabel">–</span>
+        <button id="nextYear" title="Next year">›</button>
+        <button class="today-btn" id="thisYearBtn">This year</button>
+      </div>
+      <div class="meta" id="heatmapTotal">–</div>
+    </div>
+    <div class="heatmap-scroll">
+      <svg id="heatmapSvg" viewBox="0 0 800 120"></svg>
+      <div class="tooltip" id="heatmapTooltip"></div>
+    </div>
+    <div class="heatmap-legend">
+      <span>Hours studied</span>
+      <div class="legend-group"><span class="legend-swatch" style="background:var(--heat-empty);"></span>0h</div>
+      <div class="legend-group"><span class="legend-swatch" style="background:var(--critical);"></span>&lt;2h</div>
+      <div class="legend-group"><span class="legend-swatch" style="background:var(--warning);"></span>2–6h</div>
+      <div class="legend-group"><span class="legend-swatch" style="background:var(--good);"></span>6h+</div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="card">
+    <div class="card-head"><h2>Live timer</h2></div>
+    <div class="timer-row">
+      <div class="field"><label for="timerMode">Mode</label><select id="timerMode"><option value="stopwatch">Stopwatch</option><option value="pomodoro">Pomodoro</option></select></div>
+      <div class="field"><label for="pomodoroPreset">Focus / break</label><select id="pomodoroPreset"><option value="25">25 / 5 minutes</option><option value="50">50 / 10 minutes</option></select></div>
+      <div class="field">
+        <label>Subject</label>
+        <select id="timerSubject"></select>
+      </div>
+      <div class="timer-display" id="timerDisplay">0:00:00</div>
+      <button class="btn btn-start" id="timerToggleBtn">Start</button>
+      <span class="timer-subject-tag" id="timerTag"></span>
+    </div>
+  </div>
+
+  <dialog id="noteDialog"><h2>Session complete</h2><p id="completedDuration"></p><label for="sessionNote">What did you accomplish?</label><textarea id="sessionNote" rows="4" placeholder="e.g. IELTS Writing Task 2 practice"></textarea><div class="form-row" style="margin-top:14px"><button class="btn btn-accent" id="saveSessionBtn">Save session</button></div></dialog>
+  <div class="status" id="timerStatus" role="status" aria-live="polite"></div>
+  <!-- Manual entry -->
+  <div class="card">
+    <div class="card-head"><h2>Add time manually</h2></div>
+    <div class="form-row">
+      <div class="field" style="min-width:160px;">
+        <label>Subject</label>
+        <select id="manualSubject"></select>
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="manualDate">
+      </div>
+      <div class="field small">
+        <label>Hours</label>
+        <input type="number" id="manualHours" min="0" max="23" value="0">
+      </div>
+      <div class="field small">
+        <label>Minutes</label>
+        <input type="number" id="manualMinutes" min="0" max="59" value="0">
+      </div>
+      <div class="field" style="flex:1;min-width:180px"><label for="manualNote">What did you accomplish?</label><input type="text" id="manualNote" placeholder="e.g. UE5 PCG Graph setup"></div>
+      <button class="btn btn-accent" id="addManualBtn">Add entry</button>
+    </div>
+  </div>
+
+  <!-- Subjects & goals -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Subjects &amp; weekly goals</h2>
+      <div class="meta">this week's progress</div>
+    </div>
+    <div class="subject-list" id="subjectList"></div>
+    <div class="form-row" style="margin-top:16px; border-top:1px solid var(--border); padding-top:16px;">
+      <div class="field" style="min-width:180px;">
+        <label>New subject name</label>
+        <input type="text" id="newSubjectName" placeholder="e.g. Spanish, Calculus...">
+      </div>
+      <div class="field small">
+        <label>Weekly goal (h)</label>
+        <input type="number" id="newSubjectGoal" min="0" step="0.5" value="5">
+      </div>
+      <button class="btn btn-accent" id="addSubjectBtn">Add subject</button>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card">
+    <div class="card-head">
+      <h2>Studied Hours per Weekday</h2>
+      <div class="meta" id="chartRange">–</div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="chart-scroll">
+      <svg id="chartSvg" viewBox="0 0 1000 340"></svg>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+    <button class="table-toggle" id="tableToggleBtn">View as table</button>
+    <div id="tableView" style="display:none;"></div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <div class="card-head">
+      <h2>This week's sessions</h2>
+      <div class="meta" id="historyCount">0 entries</div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <footer class="note" id="footerNote">Data is stored locally in this browser only (nothing is uploaded). Use "Export backup" to save a copy.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "studyTrackerData_v1";
+  var TIMER_KEY = "studyTrackerTimer_v1";
+  var SERIES = ["--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"];
+  var DAY_NAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+  // ---------------- state ----------------
+  var store = null; // cloud store when signed in, null in browser-only mode
+  var data = normalize({});
+  var pendingSession = null;
+  var nextPhase = "focus";
+  var runningTimer = null; // {subjectId, startMs} | null
+  var weekOffset = 0; // 0 = current week
+  var tickInterval = null;
+  var hiddenSubjects = new Set();
+  var heatmapYear = new Date().getFullYear(); // always starts on the real current year
+
+  // Fixed shape and key order, and drops broken entries (e.g. from an edited backup).
+  function normalize(raw) {
+    raw = raw || {};
+    var settings = raw.settings || {};
+    var seen = new Set();
+    function fresh(prefix, id) { var key = prefix + id; if (seen.has(key)) return false; seen.add(key); return true; }
+    function validId(id) { return typeof id === "string" && id !== "" && !/^__.*__$/.test(id); }
+    return {
+      subjects: (raw.subjects || []).filter(function (s) { return s && validId(s.id) && fresh("subject:", s.id); }).map(function (s) {
+        return { id: s.id, name: String(s.name || "Untitled"), goalHours: Number(s.goalHours) || 0 };
+      }),
+      sessions: (raw.sessions || []).filter(function (s) {
+        return s && validId(s.id) && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && Number(s.durationSec) > 0 && fresh("session:", s.id);
+      }).map(function (s) {
+        return {
+          id: s.id, subjectId: String(s.subjectId), date: s.date, durationSec: Number(s.durationSec),
+          notes: String(s.notes || ""), source: s.source === "timer" ? "timer" : "manual", createdAt: Number(s.createdAt) || 0
+        };
+      }).sort(function (a, b) { return a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1); }),
+      settings: { theme: settings.theme === "light" ? "light" : "dark", shortFilter: [120, 180].indexOf(Number(settings.shortFilter)) >= 0 ? Number(settings.shortFilter) : 0 }
+    };
+  }
+  function defaultData() {
+    return normalize({ subjects: ["IELTS", "Unreal Engine", "Environment Art", "University"].map(function (name) { return { id: uid(), name: name, goalHours: 5 }; }) });
+  }
+  function loadLocalData() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return normalize(JSON.parse(raw));
+    } catch (e) {}
+    return null;
+  }
+  function saveData() {
+    if (store) store.save(data);
+    else localStorage.setItem(STORAGE_KEY, JSON.stringify(normalize(data)));
+  }
+  function loadTimer() {
+    try {
+      var raw = localStorage.getItem(TIMER_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return null;
+  }
+  function saveTimer() {
+    if (runningTimer) localStorage.setItem(TIMER_KEY, JSON.stringify(runningTimer));
+    else localStorage.removeItem(TIMER_KEY);
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function colorVar(subject, index) {
+    if (index < 8) return "var(" + SERIES[index] + ")";
+    return "var(--sOther)";
+  }
+  function subjectColor(subjectId) {
+    var idx = data.subjects.findIndex(function (s) { return s.id === subjectId; });
+    return colorVar(null, idx < 0 ? 8 : idx);
+  }
+
+  // ---------------- date helpers ----------------
+  function startOfWeek(d) {
+    var date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var day = date.getDay(); // 0 sun .. 6 sat
+    var diff = (day === 0 ? -6 : 1 - day); // move to Monday
+    date.setDate(date.getDate() + diff);
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }
+  function addDays(d, n) {
+    var nd = new Date(d);
+    nd.setDate(nd.getDate() + n);
+    return nd;
+  }
+  function toISODate(d) {
+    var y = d.getFullYear(), m = ("0" + (d.getMonth() + 1)).slice(-2), day = ("0" + d.getDate()).slice(-2);
+    return y + "-" + m + "-" + day;
+  }
+  var MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function fmtShort(d) {
+    return ("0" + d.getDate()).slice(-2) + " " + MONTH_ABBR[d.getMonth()] + " " + d.getFullYear();
+  }
+  function fmtDM(d) {
+    return ("0" + d.getDate()).slice(-2) + " " + MONTH_ABBR[d.getMonth()];
+  }
+  function isoWeekNumber(d) {
+    var target = new Date(d.getTime());
+    var dayNr = (d.getDay() + 6) % 7;
+    target.setDate(target.getDate() - dayNr + 3);
+    var firstThursday = new Date(target.getFullYear(), 0, 4);
+    var diff = target - firstThursday;
+    return 1 + Math.round(diff / (7 * 24 * 3600 * 1000));
+  }
+
+  function currentWeekStart() {
+    var base = addDays(startOfWeek(new Date()), weekOffset * 7);
+    return base;
+  }
+
+  // ---------------- time formatting ----------------
+  function formatHMS(totalSeconds) {
+    totalSeconds = Math.max(0, Math.round(totalSeconds));
+    var h = Math.floor(totalSeconds / 3600);
+    var m = Math.floor((totalSeconds % 3600) / 60);
+    var s = totalSeconds % 60;
+    return h + ":" + ("0" + m).slice(-2) + ":" + ("0" + s).slice(-2);
+  }
+  function formatHM(totalSeconds) {
+    totalSeconds = Math.max(0, Math.round(totalSeconds));
+    var h = Math.floor(totalSeconds / 3600);
+    var m = Math.round((totalSeconds % 3600) / 60);
+    if (m === 60) { h += 1; m = 0; }
+    if (h === 0) return m + "m";
+    return h + "h " + (m ? m + "m" : "");
+  }
+
+  // ---------------- data queries ----------------
+  function sessionsInWeek(weekStart) {
+    var weekEnd = addDays(weekStart, 7);
+    return effectiveSessions().filter(function (s) {
+      var d = new Date(s.date + "T00:00:00");
+      return d >= weekStart && d < weekEnd;
+    });
+  }
+  function weekHoursForSubject(weekStart, subjectId) {
+    var secs = 0;
+    sessionsInWeek(weekStart).forEach(function (s) {
+      if (s.subjectId === subjectId) secs += s.durationSec;
+    });
+    return secs;
+  }
+
+  // ---------------- heatmap (yearly activity calendar) ----------------
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  function dailyTotalsForYear(year) {
+    var map = {};
+    effectiveSessions().forEach(function (s) {
+      if (s.date && s.date.slice(0, 4) === String(year)) {
+        map[s.date] = (map[s.date] || 0) + s.durationSec;
+      }
+    });
+    return map;
+  }
+
+  function heatColor(hours) {
+    if (hours <= 0) return "var(--heat-empty)";
+    if (hours < 2) return "var(--critical)";
+    if (hours < 6) return "var(--warning)";
+    return "var(--good)";
+  }
+
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+
+  function renderHeatmap() {
+    var year = heatmapYear;
+    document.getElementById("heatmapYearLabel").textContent = year;
+
+    var totals = dailyTotalsForYear(year);
+    var totalSec = 0, daysLogged = 0;
+    Object.keys(totals).forEach(function (d) {
+      totalSec += totals[d];
+      if (totals[d] > 0) daysLogged++;
+    });
+    document.getElementById("heatmapTotal").textContent =
+      formatHM(totalSec).trim() + " studied \u00b7 " + daysLogged + " day" + (daysLogged === 1 ? "" : "s") + " logged";
+
+    var jan1 = new Date(year, 0, 1);
+    var dec31 = new Date(year, 11, 31);
+    var gridStart = addDays(jan1, -jan1.getDay());       // back up to Sunday
+    var gridEnd = addDays(dec31, 6 - dec31.getDay());    // forward to Saturday
+    var totalDays = Math.round((gridEnd - gridStart) / 86400000) + 1;
+    var numCols = Math.ceil(totalDays / 7);
+
+    var cell = 11, gap = 3, colW = cell + gap;
+    var leftMargin = 26, topMargin = 16;
+    var svgW = leftMargin + numCols * colW;
+    var svgH = topMargin + 7 * colW;
+
+    var svg = document.getElementById("heatmapSvg");
+    svg.setAttribute("viewBox", "0 0 " + svgW + " " + svgH);
+    svg.innerHTML = "";
+
+    // day-of-week labels (Mon / Wed / Fri), row index = getDay() (0 = Sun)
+    var dayLabelRows = { 1: "Mon", 3: "Wed", 5: "Fri" };
+    Object.keys(dayLabelRows).forEach(function (row) {
+      svg.appendChild(svgEl("text", {
+        x: 0,
+        y: topMargin + (+row) * colW + cell - 1,
+        class: "axis-label"
+      })).textContent = dayLabelRows[row];
+    });
+
+    var tooltip = document.getElementById("heatmapTooltip");
+
+    var lastMonth = -1;
+    for (var col = 0; col < numCols; col++) {
+      var labeledThisCol = false;
+      for (var row = 0; row < 7; row++) {
+        var d = addDays(gridStart, col * 7 + row);
+        var inYear = d.getFullYear() === year;
+
+        if (inYear && !labeledThisCol && d.getMonth() !== lastMonth) {
+          svg.appendChild(svgEl("text", {
+            x: leftMargin + col * colW,
+            y: 11,
+            class: "axis-label"
+          })).textContent = MONTH_ABBR[d.getMonth()];
+          lastMonth = d.getMonth();
+          labeledThisCol = true;
+        }
+
+        if (!inYear) continue; // leave padding days blank
+
+        var iso = toISODate(d);
+        var secs = totals[iso] || 0;
+        var hours = secs / 3600;
+
+        var rect = svgEl("rect", {
+          x: leftMargin + col * colW,
+          y: topMargin + row * colW,
+          width: cell,
+          height: cell,
+          rx: 2.5,
+          fill: heatColor(hours),
+          class: "heat-cell"
+        });
+        (function (iso, secs) {
+          rect.addEventListener("mouseenter", function (e) {
+            tooltip.innerHTML =
+              '<div class="tt-title">' + fmtShort(new Date(iso + "T00:00:00")) + '</div>' +
+              '<div class="tt-row"><span class="k">Studied</span><span class="v">' +
+              (secs > 0 ? formatHM(secs).trim() : "0m") + '</span></div>';
+            tooltip.style.left = (e.clientX + 14) + "px";
+            tooltip.style.top = (e.clientY - 10) + "px";
+            tooltip.classList.add("show");
+          });
+          rect.addEventListener("mousemove", function (e) {
+            tooltip.style.left = (e.clientX + 14) + "px";
+            tooltip.style.top = (e.clientY - 10) + "px";
+          });
+          rect.addEventListener("mouseleave", function () {
+            tooltip.classList.remove("show");
+          });
+        })(iso, secs);
+        svg.appendChild(rect);
+      }
+    }
+  }
+
+  // ---------------- render: subjects dropdowns ----------------
+  function renderSubjectSelects() {
+    [document.getElementById("timerSubject"), document.getElementById("manualSubject")].forEach(function (sel) {
+      var prevVal = sel.value;
+      sel.innerHTML = "";
+      if (data.subjects.length === 0) {
+        var opt = document.createElement("option");
+        opt.textContent = "Add a subject first";
+        opt.disabled = true;
+        sel.appendChild(opt);
+        sel.disabled = true;
+        return;
+      }
+      sel.disabled = false;
+      data.subjects.forEach(function (s) {
+        var opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+      });
+      if (prevVal && data.subjects.some(function (s) { return s.id === prevVal; })) sel.value = prevVal;
+    });
+  }
+
+  // ---------------- render: subjects & goals list ----------------
+  function renderSubjects() {
+    var weekStart = currentWeekStart();
+    var list = document.getElementById("subjectList");
+    list.innerHTML = "";
+    if (data.subjects.length === 0) {
+      list.innerHTML = '<div class="empty-state">No subjects yet — add one below to start tracking (e.g. "Spanish", "Calculus", "Guitar").</div>';
+      return;
+    }
+    data.subjects.forEach(function (s, idx) {
+      var secs = weekHoursForSubject(weekStart, s.id);
+      var goalSecs = (s.goalHours || 0) * 3600;
+      var pct = goalSecs > 0 ? Math.min(100, Math.round((secs / goalSecs) * 100)) : 0;
+      var row = document.createElement("div");
+      row.className = "subject-row";
+
+      var dot = document.createElement("div");
+      dot.className = "dot";
+      dot.style.background = colorVar(s, idx);
+      row.appendChild(dot);
+
+      var name = document.createElement("div");
+      name.className = "subject-name";
+      name.textContent = s.name;
+      name.title = s.name;
+      row.appendChild(name);
+
+      var track = document.createElement("div");
+      track.className = "progress-track";
+      var fill = document.createElement("div");
+      fill.className = "progress-fill";
+      fill.style.width = pct + "%";
+      fill.style.background = pct >= 100 ? "var(--good)" : colorVar(s, idx);
+      track.appendChild(fill);
+      row.appendChild(track);
+
+      var stat = document.createElement("div");
+      stat.className = "subject-stat";
+      stat.textContent = formatHM(secs) + " / " + (s.goalHours || 0) + "h  ·  " + pct + "%";
+      row.appendChild(stat);
+
+      var goalEdit = document.createElement("input");
+      goalEdit.type = "number";
+      goalEdit.min = "0";
+      goalEdit.step = "0.5";
+      goalEdit.className = "subject-goal-edit";
+      goalEdit.value = s.goalHours || 0;
+      goalEdit.title = "Weekly goal (hours)";
+      goalEdit.addEventListener("change", function () {
+        s.goalHours = parseFloat(goalEdit.value) || 0;
+        saveData();
+        renderAll();
+      });
+      row.appendChild(goalEdit);
+
+      var del = document.createElement("button");
+      del.className = "icon-btn";
+      del.innerHTML = "✕";
+      del.title = "Delete subject";
+      del.addEventListener("click", function () {
+        var hasSessions = data.sessions.some(function (ss) { return ss.subjectId === s.id; });
+        var msg = hasSessions
+          ? 'Delete "' + s.name + '" and all its logged sessions? This cannot be undone.'
+          : 'Delete "' + s.name + '"?';
+        if (!confirm(msg)) return;
+        data.subjects = data.subjects.filter(function (x) { return x.id !== s.id; });
+        data.sessions = data.sessions.filter(function (x) { return x.subjectId !== s.id; });
+        if (runningTimer && runningTimer.subjectId === s.id) { runningTimer = null; saveTimer(); }
+        saveData();
+        renderAll();
+      });
+      row.appendChild(del);
+
+      list.appendChild(row);
+    });
+  }
+
+  // ---------------- render: summary tiles ----------------
+  function renderSummary() {
+    var weekStart = currentWeekStart();
+    var weekEnd = addDays(weekStart, 6);
+    document.getElementById("weekLabel").textContent = fmtDM(weekStart) + " – " + fmtShort(weekEnd) + " · W" + isoWeekNumber(weekStart);
+    document.getElementById("summaryRange").textContent = fmtShort(weekStart) + " - " + fmtShort(weekEnd);
+    document.getElementById("chartRange").textContent = fmtShort(weekStart) + " - " + fmtShort(weekEnd);
+
+    var sessions = sessionsInWeek(weekStart);
+    var totalSecs = sessions.reduce(function (a, s) { return a + s.durationSec; }, 0);
+    document.getElementById("statTotal").textContent = formatHMS(totalSecs);
+    document.getElementById("statAvg").textContent = formatHMS(totalSecs / 7);
+
+    var daysWithStudy = new Set(sessions.map(function (s) { return s.date; })).size;
+    document.getElementById("statDays").textContent = daysWithStudy + " / 7";
+
+    var totalGoalSecs = data.subjects.reduce(function (a, s) { return a + (s.goalHours || 0) * 3600; }, 0);
+    var goalPctEl = document.getElementById("statGoalPct");
+    var goalSubEl = document.getElementById("statGoalSub");
+    if (totalGoalSecs > 0) {
+      var pct = Math.round((totalSecs / totalGoalSecs) * 100);
+      goalPctEl.textContent = pct + "%";
+      goalSubEl.textContent = formatHM(totalSecs) + " of " + formatHM(totalGoalSecs) + " goal";
+      goalSubEl.className = "tile-sub" + (pct >= 100 ? " good" : "");
+    } else {
+      goalPctEl.textContent = "–";
+      goalSubEl.textContent = "set subject goals below";
+      goalSubEl.className = "tile-sub";
+    }
+  }
+
+  // ---------------- render: chart ----------------
+  function niceStep(maxVal) {
+    if (maxVal <= 0) return 1;
+    var rough = maxVal / 4;
+    var mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    var norm = rough / mag;
+    var step;
+    if (norm < 1.5) step = 1;
+    else if (norm < 3) step = 2;
+    else if (norm < 7) step = 5;
+    else step = 10;
+    return step * mag;
+  }
+
+  function renderLegend() {
+    var legend = document.getElementById("legend");
+    legend.innerHTML = "";
+    if (data.subjects.length < 2) { legend.style.display = "none"; return; }
+    legend.style.display = "flex";
+    data.subjects.forEach(function (s, idx) {
+      var item = document.createElement("div");
+      item.className = "legend-item" + (hiddenSubjects.has(s.id) ? " hidden" : "");
+      var sw = document.createElement("div");
+      sw.className = "legend-swatch";
+      sw.style.background = colorVar(s, idx);
+      item.appendChild(sw);
+      var label = document.createElement("span");
+      label.textContent = s.name;
+      item.appendChild(label);
+      item.addEventListener("click", function () {
+        if (hiddenSubjects.has(s.id)) hiddenSubjects.delete(s.id);
+        else hiddenSubjects.add(s.id);
+        renderChart();
+        renderLegend();
+      });
+      legend.appendChild(item);
+    });
+  }
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function roundedTopPath(x, y, w, h, r) {
+    if (h <= 0) return "";
+    r = Math.min(r, w / 2, h);
+    return "M" + x + "," + (y + h) +
+      " L" + x + "," + (y + r) +
+      " Q" + x + "," + y + " " + (x + r) + "," + y +
+      " L" + (x + w - r) + "," + y +
+      " Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) +
+      " L" + (x + w) + "," + (y + h) + " Z";
+  }
+
+  function renderChart() {
+    var weekStart = currentWeekStart();
+    var svg = document.getElementById("chartSvg");
+    svg.innerHTML = "";
+    var W = 1000, H = 340;
+    var padL = 12, padR = 64, padT = 16, padB = 34;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+
+    var visibleSubjects = data.subjects.filter(function (s) { return !hiddenSubjects.has(s.id); });
+
+    var dayTotals = []; // {daySecsBySubject: {}, total}
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(weekStart, i);
+      var iso = toISODate(d);
+      var bySubj = {};
+      var total = 0;
+      effectiveSessions().forEach(function (s) {
+        if (s.date !== iso) return;
+        if (!bySubj[s.subjectId]) bySubj[s.subjectId] = 0;
+        bySubj[s.subjectId] += s.durationSec;
+      });
+      visibleSubjects.forEach(function (s) { total += (bySubj[s.id] || 0); });
+      dayTotals.push({ date: d, iso: iso, bySubj: bySubj, total: total });
+    }
+
+    var maxSecs = Math.max.apply(null, dayTotals.map(function (d) { return d.total; }).concat([1]));
+    var maxHours = maxSecs / 3600;
+    var stepHours = niceStep(maxHours);
+    var axisMaxHours = Math.ceil(maxHours / stepHours) * stepHours;
+    if (axisMaxHours <= 0) axisMaxHours = stepHours;
+    var ticks = [];
+    for (var t = 0; t <= axisMaxHours + 1e-9; t += stepHours) ticks.push(t);
+
+    function yFor(hours) { return padT + plotH - (hours / axisMaxHours) * plotH; }
+
+    // gridlines + axis labels
+    ticks.forEach(function (tv) {
+      var y = yFor(tv);
+      svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: y, y2: y, class: tv === 0 ? "baseline-line" : "grid-line" }));
+      var lbl = svgEl("text", { x: W - padR + 10, y: y + 4, class: "axis-label", "text-anchor": "start" });
+      lbl.textContent = tv === 0 ? "0h" : formatHM(tv * 3600);
+      svg.appendChild(lbl);
+    });
+
+    var bandW = plotW / 7;
+    var barW = Math.min(64, bandW * 0.5);
+
+    dayTotals.forEach(function (day, i) {
+      var cx = padL + bandW * i + bandW / 2;
+      var x = cx - barW / 2;
+
+      // day label
+      var dlabel = svgEl("text", { x: cx, y: H - 10, class: "day-label", "text-anchor": "middle" });
+      dlabel.textContent = DAY_NAMES[i];
+      svg.appendChild(dlabel);
+
+      var cumHours = 0;
+      var segCount = visibleSubjects.filter(function (s) { return (day.bySubj[s.id] || 0) > 0; }).length;
+      var segIdx = 0;
+      visibleSubjects.forEach(function (s, sIdx) {
+        var secs = day.bySubj[s.id] || 0;
+        if (secs <= 0) return;
+        var hrs = secs / 3600;
+        var yTop = yFor(cumHours + hrs);
+        var yBottom = yFor(cumHours);
+        var segH = Math.max(0, yBottom - yTop - (segIdx < segCount - 1 ? 2 : 0));
+        var isTop = (segIdx === segCount - 1);
+        var el;
+        if (isTop) {
+          var p = svgEl("path", { d: roundedTopPath(x, yTop, barW, segH, 4), fill: colorVar(s, data.subjects.indexOf(s)) });
+          el = p;
+        } else {
+          el = svgEl("rect", { x: x, y: yTop + 2, width: barW, height: segH, fill: colorVar(s, data.subjects.indexOf(s)), rx: 0 });
+        }
+        svg.appendChild(el);
+        cumHours += hrs;
+        segIdx++;
+      });
+
+      if (day.total > 0) {
+        var vlabel = svgEl("text", { x: cx, y: yFor(day.total / 3600) - 8, class: "value-label", "text-anchor": "middle" });
+        vlabel.textContent = formatHMS(day.total); // full H:MM:SS like reference image
+        svg.appendChild(vlabel);
+      }
+
+      // hover hit area
+      var hit = svgEl("rect", { x: padL + bandW * i, y: padT, width: bandW, height: plotH, class: "bar-col-hit" });
+      hit.addEventListener("mousemove", function (evt) { showTooltip(evt, day, visibleSubjects); });
+      hit.addEventListener("mouseleave", hideTooltip);
+      svg.appendChild(hit);
+    });
+
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  }
+
+  var tooltipEl = document.getElementById("tooltip");
+  function showTooltip(evt, day, visibleSubjects) {
+    var rows = visibleSubjects
+      .map(function (s) { return { s: s, secs: day.bySubj[s.id] || 0 }; })
+      .filter(function (r) { return r.secs > 0; });
+    if (rows.length === 0 && day.total === 0) { hideTooltip(); return; }
+    var html = '<div class="tt-title">' + fmtShort(day.date) + '</div>';
+    rows.forEach(function (r) {
+      var idx = data.subjects.indexOf(r.s);
+      html += '<div class="tt-row"><span class="k"><span class="legend-swatch" style="display:inline-block;background:' + colorVar(r.s, idx) + '"></span>' + escapeHTML(r.s.name) + '</span><span class="v">' + formatHMS(r.secs) + '</span></div>';
+    });
+    html += '<div class="tt-total"><span>Total</span><span>' + formatHMS(day.total) + '</span></div>';
+    tooltipEl.innerHTML = html;
+    tooltipEl.classList.add("show");
+    var container = document.querySelector(".chart-scroll").getBoundingClientRect();
+    var left = evt.clientX - container.left + 14;
+    var top = evt.clientY - container.top - 10;
+    tooltipEl.style.left = left + "px";
+    tooltipEl.style.top = top + "px";
+  }
+  function hideTooltip() { tooltipEl.classList.remove("show"); }
+
+  function renderTableView() {
+    var weekStart = currentWeekStart();
+    var box = document.getElementById("tableView");
+    var html = '<table class="plain"><thead><tr><th>Day</th><th>Date</th>';
+    data.subjects.forEach(function (s) { html += "<th>" + escapeHTML(s.name) + "</th>"; });
+    html += "<th>Total</th></tr></thead><tbody>";
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(weekStart, i);
+      var iso = toISODate(d);
+      var total = 0;
+      html += "<tr><td>" + DAY_NAMES[i] + "</td><td>" + fmtShort(d) + "</td>";
+      data.subjects.forEach(function (s) {
+        var secs = effectiveSessions().filter(function (x) { return x.date === iso && x.subjectId === s.id; })
+          .reduce(function (a, x) { return a + x.durationSec; }, 0);
+        total += secs;
+        html += "<td>" + (secs > 0 ? formatHMS(secs) : "–") + "</td>";
+      });
+      html += "<td><strong>" + (total > 0 ? formatHMS(total) : "–") + "</strong></td></tr>";
+    }
+    html += "</tbody></table>";
+    box.innerHTML = html;
+  }
+
+  // ---------------- render: history ----------------
+  function renderHistory() {
+    var weekStart = currentWeekStart();
+    var sessions = sessionsInWeek(weekStart).slice().sort(function (a, b) {
+      return (b.date + b.createdAt) < (a.date + a.createdAt) ? -1 : 1;
+    });
+    var list = document.getElementById("historyList");
+    list.innerHTML = "";
+    document.getElementById("historyCount").textContent = sessions.length + " entr" + (sessions.length === 1 ? "y" : "ies");
+    if (sessions.length === 0) {
+      list.innerHTML = '<div class="empty-state">No sessions logged for this week yet.</div>';
+      return;
+    }
+    sessions.forEach(function (sess) {
+      var subj = data.subjects.find(function (s) { return s.id === sess.subjectId; });
+      var idx = subj ? data.subjects.indexOf(subj) : 8;
+      var row = document.createElement("div");
+      row.className = "history-row";
+
+      var dateEl = document.createElement("div");
+      dateEl.className = "history-date";
+      dateEl.textContent = fmtShort(new Date(sess.date + "T00:00:00")).replace(",", "");
+      row.appendChild(dateEl);
+
+      var subjEl = document.createElement("div");
+      subjEl.className = "history-subject";
+      var dot = document.createElement("div");
+      dot.className = "dot";
+      dot.style.background = colorVar(subj, idx);
+      subjEl.appendChild(dot);
+      var span = document.createElement("span");
+      span.textContent = subj ? subj.name : "(deleted subject)";
+      subjEl.appendChild(span);
+      if (sess.notes) { var note = document.createElement("span"); note.className = "session-note"; note.textContent = sess.notes; subjEl.appendChild(note); }
+      row.appendChild(subjEl);
+
+      var srcEl = document.createElement("div");
+      srcEl.className = "history-src";
+      srcEl.title = sess.source === "timer" ? "Logged with timer" : "Manual entry";
+      srcEl.textContent = sess.source === "timer" ? "⏱" : "✎";
+      row.appendChild(srcEl);
+
+      var durEl = document.createElement("div");
+      durEl.className = "history-dur";
+      durEl.textContent = formatHMS(sess.durationSec);
+      row.appendChild(durEl);
+
+      var del = document.createElement("button");
+      del.className = "icon-btn";
+      del.innerHTML = "✕";
+      del.title = "Delete entry";
+      del.addEventListener("click", function () {
+        data.sessions = data.sessions.filter(function (x) { return x.id !== sess.id; });
+        saveData();
+        renderAll();
+      });
+      row.appendChild(del);
+
+      list.appendChild(row);
+    });
+  }
+
+  // ---------------- timer ----------------
+  function effectiveSessions() { return data.sessions.filter(function(s) { return s.durationSec >= (data.settings.shortFilter || 0); }); }
+  function escapeHTML(value) { return String(value).replace(/[&<>"']/g,function(c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function renderInsights() {
+    var totals = {}, today = toISODate(new Date());
+    effectiveSessions().forEach(function(s) { if(s.date <= today) totals[s.date]=(totals[s.date]||0)+s.durationSec; });
+    var days=Object.keys(totals).filter(function(d){return totals[d]>=1800;}).sort(), best=0, run=0, previous=null;
+    days.forEach(function(d){run=previous && toISODate(addDays(new Date(previous+"T12:00:00"),1))===d ? run+1 : 1; best=Math.max(best,run); previous=d;});
+    var cursor=new Date(); if((totals[today]||0)<1800) cursor=addDays(cursor,-1);
+    var current=0; while((totals[toISODate(cursor)]||0)>=1800){current++;cursor=addDays(cursor,-1);}
+    document.getElementById("streakValue").textContent=current+" / "+best+" days";
+    document.getElementById("streakPanel").className="streak-panel "+(current>0?"streak-active":"streak-idle");
+    document.getElementById("streakCaption").textContent=current>0?"Keep the flame going.":"Your next session starts a spark.";
+    document.getElementById("streakProgressFill").style.width=Math.min(100,(totals[today]||0)/1800*100)+"%";
+    document.getElementById("streakProgress").setAttribute("aria-valuenow",Math.min(30,Math.floor((totals[today]||0)/60)));
+    document.getElementById("todayProgress").textContent=Math.floor((totals[today]||0)/60)+" / 30 min";
+    var month=today.slice(0,7), all=document.getElementById("distributionPeriod").value==="all", by={};
+    effectiveSessions().forEach(function(s){if(all || s.date.slice(0,7)===month) by[s.subjectId]=(by[s.subjectId]||0)+s.durationSec;});
+    var entries=Object.keys(by).map(function(id){var sub=data.subjects.find(function(x){return x.id===id;});return {name:sub?sub.name:"Deleted subject", seconds:by[id], color:subjectColor(id)};});
+    var total=entries.reduce(function(a,x){return a+x.seconds;},0), angle=0, stops=[];
+    document.getElementById("donutLegend").innerHTML=entries.map(function(x){var begin=angle;angle+=x.seconds/total*360;stops.push(x.color+" "+begin+"deg "+angle+"deg");return '<div class="distribution-row"><span>'+escapeHTML(x.name)+'</span><span>'+ (x.seconds/total*100).toFixed(1)+'% · '+formatHM(x.seconds)+'</span></div>';}).join("") || '<p class="empty-state">No study time in this period.</p>';
+    var donut=document.getElementById("donut"); donut.style.background="transparent";
+    var ring=svgEl("svg",{viewBox:"0 0 180 180",width:180,height:180,"aria-hidden":"true"});
+    ring.appendChild(svgEl("circle",{cx:90,cy:90,r:70,fill:"none",stroke:"var(--gridline)","stroke-width":26}));
+    var offset=0,circumference=2*Math.PI*70;
+    entries.forEach(function(x){var length=x.seconds/total*circumference;ring.appendChild(svgEl("circle",{cx:90,cy:90,r:70,fill:"none",stroke:x.color,"stroke-width":26,"stroke-dasharray":length+" "+circumference,"stroke-dashoffset":-offset,transform:"rotate(-90 90 90)"}));offset+=length;});
+    donut.replaceChildren(ring);
+    document.getElementById("donut").setAttribute("aria-label","Subject time distribution: "+formatHM(total)+" total. Details listed alongside.");
+  }
+  function renderTimer() {
+    var mode=document.getElementById("timerMode"), preset=document.getElementById("pomodoroPreset"), btn=document.getElementById("timerToggleBtn"), display=document.getElementById("timerDisplay");
+    mode.disabled=preset.disabled=!!runningTimer || !!pendingSession;
+    preset.style.display=mode.value==="pomodoro"?"block":"none";
+    document.getElementById("timerSubject").disabled=!!runningTimer || !!pendingSession || !data.subjects.length;
+    btn.disabled=!!pendingSession || (!runningTimer && !data.subjects.length);
+    btn.textContent=runningTimer?"Stop":mode.value==="pomodoro"?(nextPhase==="break"?"Start break":"Start focus"):"Start";
+    btn.className=runningTimer?"btn btn-stop":"btn btn-start";
+    display.classList.toggle("running",!!runningTimer);
+    var elapsed=runningTimer?Math.max(0,(Date.now()-runningTimer.startMs)/1000):0;
+    display.textContent=formatHMS(runningTimer && runningTimer.mode==="pomodoro"?Math.max(0,runningTimer.targetSec-elapsed):runningTimer?elapsed:mode.value==="pomodoro"?Number(preset.value)*(nextPhase==="break"?12:60):0);
+    document.getElementById("timerTag").textContent=runningTimer?(runningTimer.phase==="break"?"Break · not counted as study":"Focus · tracking study time"):"";
+  }
+  function finishTimer() {
+    var timer=runningTimer, elapsed=Math.max(0,Math.floor((Date.now()-timer.startMs)/1000));
+    if(timer.mode==="pomodoro") elapsed=Math.min(elapsed,timer.targetSec);
+    runningTimer=null;saveTimer();
+    nextPhase=timer.mode==="pomodoro" && timer.phase!=="break"?"break":"focus";
+    if(timer.phase!=="break" && elapsed>0){
+      pendingSession={id:"t"+timer.startMs,subjectId:timer.subjectId,date:toISODate(new Date(timer.startMs)),durationSec:elapsed,source:"timer",createdAt:Date.now()};
+      // Saved right away, so closing the page before writing a note loses nothing.
+      if(!data.sessions.some(function(s){return s.id===pendingSession.id;})) data.sessions.push(pendingSession);
+      saveData();
+      document.getElementById("sessionNote").value="";
+      document.getElementById("completedDuration").textContent=formatHM(elapsed)+" of focus time. Add an optional note.";
+      document.getElementById("noteDialog").showModal();
+    } else document.getElementById("timerStatus").textContent="Break finished. Ready for the next focus session.";
+    renderAll();
+  }
+  function tickTimer() { if(runningTimer && runningTimer.mode==="pomodoro" && Date.now()>=runningTimer.startMs+runningTimer.targetSec*1000) finishTimer(); else renderTimer(); }
+  function toggleTimer() {
+    if(runningTimer){finishTimer();return;}
+    var subject=document.getElementById("timerSubject").value;if(!subject)return;
+    var mode=document.getElementById("timerMode").value, minutes=Number(document.getElementById("pomodoroPreset").value);
+    runningTimer={subjectId:subject,startMs:Date.now(),mode:mode,phase:mode==="pomodoro"?nextPhase:"focus",targetSec:minutes*(nextPhase==="break"?12:60)};
+    saveTimer();renderTimer();
+  }
+
+  // ---------------- add subject / manual entry ----------------
+  function addSubject() {
+    var nameInput = document.getElementById("newSubjectName");
+    var goalInput = document.getElementById("newSubjectGoal");
+    var name = nameInput.value.trim();
+    if (!name) { nameInput.focus(); return; }
+    var goal = parseFloat(goalInput.value) || 0;
+    data.subjects.push({ id: uid(), name: name, goalHours: goal });
+    saveData();
+    nameInput.value = "";
+    goalInput.value = "5";
+    renderAll();
+  }
+
+  function addManualEntry() {
+    var subjSel = document.getElementById("manualSubject");
+    var dateInput = document.getElementById("manualDate");
+    var hoursInput = document.getElementById("manualHours");
+    var minsInput = document.getElementById("manualMinutes");
+    if (!subjSel.value) return;
+    var hours = parseInt(hoursInput.value, 10) || 0;
+    var mins = parseInt(minsInput.value, 10) || 0;
+    var totalSec = hours * 3600 + mins * 60;
+    if (!Number.isFinite(hours) || !Number.isFinite(mins) || hours < 0 || hours > 23 || mins < 0 || mins > 59) { alert("Enter hours from 0 to 23 and minutes from 0 to 59."); return; }
+    if (dateInput.value && !/^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)) return;
+    if (totalSec <= 0) { hoursInput.focus(); return; }
+    data.sessions.push({
+      id: uid(),
+      subjectId: subjSel.value,
+      date: dateInput.value || toISODate(new Date()),
+      durationSec: totalSec,
+      notes: document.getElementById("manualNote").value.trim(),
+      source: "manual",
+      createdAt: Date.now()
+    });
+    saveData();
+    hoursInput.value = "0";
+    minsInput.value = "0";
+    document.getElementById("manualNote").value = "";
+    renderAll();
+  }
+
+  // ---------------- backup ----------------
+  function exportBackup() {
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "study-tracker-backup-" + toISODate(new Date()) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  function importBackup(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(reader.result);
+        if (!parsed || !Array.isArray(parsed.subjects) || !Array.isArray(parsed.sessions)) {
+          throw new Error("bad format");
+        }
+        if (!confirm("Import this backup? It will replace all current data.")) return;
+        data = normalize(parsed);
+        applySettings();
+        saveData();
+        renderAll();
+      } catch (e) {
+        alert("Couldn't read that file — is it a Study Tracker backup?");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ---------------- master render ----------------
+  function renderAll() {
+    renderSubjectSelects();
+    renderSubjects();
+    renderSummary();
+    renderHeatmap();
+    renderLegend();
+    renderChart();
+    renderTableView();
+    renderHistory();
+    renderTimer();
+    renderInsights();
+  }
+
+  // ---------------- wire up events ----------------
+  document.getElementById("prevWeek").addEventListener("click", function () { weekOffset--; renderAll(); });
+  document.getElementById("nextWeek").addEventListener("click", function () { weekOffset++; renderAll(); });
+  document.getElementById("thisWeekBtn").addEventListener("click", function () { weekOffset = 0; renderAll(); });
+  document.getElementById("prevYear").addEventListener("click", function () { heatmapYear--; renderHeatmap(); });
+  document.getElementById("nextYear").addEventListener("click", function () { heatmapYear++; renderHeatmap(); });
+  document.getElementById("thisYearBtn").addEventListener("click", function () { heatmapYear = new Date().getFullYear(); renderHeatmap(); });
+  document.getElementById("timerToggleBtn").addEventListener("click", toggleTimer);
+  document.getElementById("addSubjectBtn").addEventListener("click", addSubject);
+  document.getElementById("addManualBtn").addEventListener("click", addManualEntry);
+  document.getElementById("newSubjectName").addEventListener("keydown", function (e) { if (e.key === "Enter") addSubject(); });
+  document.getElementById("exportBtn").addEventListener("click", exportBackup);
+  document.getElementById("importBtn").addEventListener("click", function () { document.getElementById("importFile").click(); });
+  document.getElementById("importFile").addEventListener("change", function (e) {
+    if (e.target.files[0]) importBackup(e.target.files[0]);
+    e.target.value = "";
+  });
+  document.getElementById("tableToggleBtn").addEventListener("click", function () {
+    var svg = document.getElementById("chartSvg");
+    var legend = document.getElementById("legend");
+    var box = document.getElementById("tableView");
+    var btn = document.getElementById("tableToggleBtn");
+    var showingTable = box.style.display !== "none";
+    box.style.display = showingTable ? "none" : "block";
+    svg.style.display = showingTable ? "block" : "none";
+    legend.style.display = showingTable ? (data.subjects.length >= 2 ? "flex" : "none") : "none";
+    btn.textContent = showingTable ? "View as table" : "View as chart";
+  });
+
+  function applySettings() {
+    document.documentElement.dataset.theme=data.settings.theme;
+    document.getElementById("themeBtn").textContent=data.settings.theme==="light"?"Dark mode":"Light mode";
+    document.getElementById("shortFilter").value=String(data.settings.shortFilter);
+  }
+  document.getElementById("themeBtn").onclick=function(){data.settings.theme=data.settings.theme==="light"?"dark":"light";saveData();applySettings();};
+  document.getElementById("shortFilter").onchange=function(e){data.settings.shortFilter=Number(e.target.value);saveData();renderAll();};
+  document.getElementById("distributionPeriod").onchange=renderInsights;
+  document.getElementById("timerMode").onchange=function(){nextPhase="focus";renderTimer();};
+  document.getElementById("pomodoroPreset").onchange=renderTimer;
+  document.getElementById("noteDialog").addEventListener("cancel",function(e){e.preventDefault();});
+  document.getElementById("saveSessionBtn").onclick=function(){if(!pendingSession)return;var id=pendingSession.id, note=document.getElementById("sessionNote").value.trim(), saved=data.sessions.find(function(s){return s.id===id;});if(saved && note){saved.notes=note;saveData();}pendingSession=null;document.getElementById("noteDialog").close();renderAll();};
+
+  // ---------------- startup & account ----------------
+  function el(id) { return document.getElementById(id); }
+
+  function startApp(initial) {
+    data = initial;
+    runningTimer = loadTimer();
+    if (runningTimer && runningTimer.mode === "pomodoro") {
+      el("timerMode").value = "pomodoro";
+      el("pomodoroPreset").value = runningTimer.targetSec / (runningTimer.phase === "break" ? 12 : 60);
+    }
+    applySettings();
+    el("manualDate").value = toISODate(new Date());
+    el("gate").hidden = true;
+    el("appRoot").hidden = false;
+    renderAll();
+    tickInterval = setInterval(tickTimer, 1000);
+  }
+
+  function showGate(text, canSignIn, error) {
+    el("gate").hidden = false;
+    el("appRoot").hidden = true;
+    el("gateText").textContent = text;
+    el("signInBtn").hidden = !canSignIn;
+    el("signInBtn").disabled = false;
+    el("gateError").hidden = !error;
+    el("gateError").textContent = error || "";
+  }
+
+  function setAvatar(box, user) {
+    var name = user.displayName || user.email || "?";
+    box.textContent = name.charAt(0).toUpperCase();
+    if (!user.photoURL) return;
+    var img = new Image();
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.onload = function () { box.replaceChildren(img); };
+    img.src = user.photoURL;
+  }
+
+  function showSync(text, warn) {
+    el("syncStatus").textContent = text;
+    el("syncStatus").className = "sync" + (warn ? " warn" : "");
+  }
+
+  var signingOut = false;
+  function openAccount(cloud, user) {
+    var started = false;
+    TIMER_KEY = "studyTrackerTimer_v1_" + user.uid;
+    showGate("Loading your data…", false);
+
+    var name = user.displayName || user.email || "Profile";
+    el("accountName").textContent = name.split(" ")[0];
+    el("profileName").textContent = name;
+    el("profileEmail").textContent = user.email || "";
+    setAvatar(el("accountAvatar"), user);
+    setAvatar(el("profileAvatar"), user);
+    el("accountBtn").hidden = false;
+    el("syncStatus").hidden = false;
+    el("footerNote").textContent = "Data is saved to your profile and available on any device where you sign in.";
+
+    el("accountBtn").onclick = function () {
+      el("profileTotal").textContent = formatHM(data.sessions.reduce(function (a, s) { return a + s.durationSec; }, 0)).trim();
+      el("profileSessions").textContent = data.sessions.length;
+      el("profileDialog").showModal();
+    };
+    el("profileCloseBtn").onclick = function () { el("profileDialog").close(); };
+    el("signOutBtn").onclick = async function () {
+      if (runningTimer && !confirm("The timer is still running. Sign out anyway? It will continue when you sign in again on this device.")) return;
+      el("signOutBtn").disabled = true;
+      if (!(await cloud.flush(4000)) && !confirm("Some changes haven't reached the server yet and will be lost. Sign out anyway?")) {
+        el("signOutBtn").disabled = false;
+        return;
+      }
+      signingOut = true;
+      await cloud.leave();
+      location.reload();
+    };
+
+    store = cloud.openStore(user.uid, {
+      normalize: normalize,
+      onNew: function () {
+        var local = loadLocalData();
+        if (local && local.sessions.length && confirm("This browser has " + local.sessions.length + " saved sessions. Move them to your new profile?")) {
+          localStorage.setItem(STORAGE_KEY + "_moved", localStorage.getItem(STORAGE_KEY));
+          localStorage.removeItem(STORAGE_KEY);
+          return local;
+        }
+        return defaultData();
+      },
+      onData: function (next) {
+        if (!started) { started = true; startApp(next); return; }
+        if (JSON.stringify(next) === JSON.stringify(normalize(data))) return;
+        data = next;
+        applySettings();
+        renderAll();
+      },
+      onStatus: function (state) {
+        if (state === "offline" && !started) el("gateText").textContent = "Loading your data… Check your internet connection if this takes long.";
+        showSync(state === "saved" ? "Saved" : state === "saving" ? "Saving…" : state === "syncing" ? "Syncing…" : "Offline: will sync later", state === "offline");
+      },
+      onError: function (error) {
+        if (signingOut) return;
+        console.error(error);
+        if (started) showSync("Couldn't save (" + (error.code || "error") + "). Reload the page.", true);
+        else showGate("Your data couldn't be loaded.", false, "Error: " + (error.code || error.message) + ". Reload the page to try again.");
+      }
+    });
+  }
+
+  function signInMessage(error) {
+    switch (error.code) {
+      case "auth/popup-closed-by-user":
+      case "auth/cancelled-popup-request": return "";
+      case "auth/popup-blocked": return "The browser blocked the sign-in window. Allow pop-ups for this site and try again.";
+      case "auth/network-request-failed": return "No connection to the server. Check your internet.";
+      case "auth/unauthorized-domain": return "This address isn't in the Firebase list of authorized domains: " + location.hostname;
+      default: return "Sign-in failed: " + (error.code || error.message);
+    }
+  }
+
+  async function boot() {
+    if (!window.FIREBASE_CONFIG) {
+      el("localNotice").hidden = false;
+      startApp(loadLocalData() || defaultData());
+      return;
+    }
+    var intro = "Sign in to keep your study history in your profile and open it on any device.";
+    var cloud;
+    try {
+      cloud = await import("./cloud.js");
+    } catch (e) {
+      console.error(e);
+      showGate("The site couldn't start.", false, location.protocol === "file:"
+        ? "Open it by its web address: accounts don't work from a file on disk."
+        : "Check your internet connection and reload the page.");
+      return;
+    }
+    el("signInBtn").onclick = function () {
+      el("signInBtn").disabled = true;
+      el("gateError").hidden = true;
+      cloud.signIn().catch(function (error) { showGate(intro, true, signInMessage(error)); });
+    };
+    var openedUid = null;
+    cloud.watchUser(function (user) {
+      if (openedUid) {
+        // Signed out (or switched account) in another tab.
+        if (!signingOut && (!user || user.uid !== openedUid)) location.reload();
+        return;
+      }
+      if (user) { openedUid = user.uid; openAccount(cloud, user); }
+      else showGate(intro, true);
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
